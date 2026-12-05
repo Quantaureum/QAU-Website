@@ -309,6 +309,7 @@ export function AirdropRegistration() {
           })}
         </p>
       )}
+      <p className="text-xs text-gray-500">{t("ui-no-deadline")}</p>
       <button className={btnCls} onClick={() => void openParticipation()}>
         {t("ui-participate")}
       </button>

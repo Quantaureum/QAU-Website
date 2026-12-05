@@ -15,6 +15,7 @@
   "ui-password": "Password",
   "ui-register-title": "Register for the airdrop",
   "ui-registered-paid": "{registered}/{maxSlots} registered · {paid} paid",
+  "ui-no-deadline": "No deadline — the airdrop stays open until the pool is claimed out.",
   "ui-registration-approved": "Registration approved",
   "ui-registration-rejected": "Registration rejected",
   "ui-slots-taken": "{registered}/{maxSlots} slots taken · {amount} QAU each",
