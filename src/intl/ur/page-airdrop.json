@@ -15,6 +15,7 @@
   "ui-password": "پاس ورڈ",
   "ui-register-title": "ایئرڈراپ کے لیے رجسٹریشن",
   "ui-registered-paid": "{registered}/{maxSlots} اندراج شدہ · {paid} ادا کردہ",
+  "ui-no-deadline": "کوئی آخری تاریخ نہیں — ایئرڈراپ اس وقت تک کھلا رہے گا جب تک فنڈ ختم نہ ہو جائے۔",
   "ui-registration-approved": "آپ کا اندراج منظور کر لیا گیا",
   "ui-registration-rejected": "اندراج مسترد کر دیا گیا",
   "ui-slots-taken": "{registered}/{maxSlots} جائیں لی گئیں · ہر شراکت دار کو {amount} QAU",

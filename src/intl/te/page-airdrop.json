@@ -15,6 +15,7 @@
   "ui-password": "పాస్‌వర్డ్",
   "ui-register-title": "ఎయిర్‌డ్రాప్ కోసం నమోదు",
   "ui-registered-paid": "{registered}/{maxSlots} నమోదయ్యారు · {paid} చెల్లించారు",
+  "ui-no-deadline": "గడువు లేదు — నిధి ఖాళీ అయ్యే వరకు ఎయిర్‌డ్రాప్ కొనసాగుతుంది.",
   "ui-registration-approved": "మీ నమోదు ఆమోదించబడింది",
   "ui-registration-rejected": "నమోదు తిరస్కరించబడింది",
   "ui-slots-taken": "{registered}/{maxSlots} స్థానాలు తీసుకోబడ్డాయి · ఒక్కరికి {amount} QAU",

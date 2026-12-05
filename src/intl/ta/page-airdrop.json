@@ -15,6 +15,7 @@
   "ui-password": "கடவுச்சொல்",
   "ui-register-title": "ஏர்டிராப்பிற்கு பதிவு செய்க",
   "ui-registered-paid": "{registered}/{maxSlots} பதிவு செய்யப்பட்டனர் · {paid} வழங்கப்பட்டது",
+  "ui-no-deadline": "காலவரம்பு இல்லை — நிதித் தொகுப்பு தீரும் வரை ஏர்டிராப் தொடரும்.",
   "ui-registration-approved": "உங்கள் பதிவு ஒப்புதல் அளிக்கப்பட்டது",
   "ui-registration-rejected": "பதிவு நிராகரிக்கப்பட்டது",
   "ui-slots-taken": "{registered}/{maxSlots} இடங்கள் எடுக்கப்பட்டன · ஒருவருக்கு {amount} QAU",

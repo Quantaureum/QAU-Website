@@ -15,6 +15,7 @@
   "ui-password": "كلمة المرور",
   "ui-register-title": "التسجيل في الإيردروب",
   "ui-registered-paid": "{registered}/{maxSlots} مسجّلًا · {paid} تم إرساله",
+  "ui-no-deadline": "بلا موعد نهائي — يبقى الإيردروب مفتوحًا حتى نفاد المجموعة.",
   "ui-registration-approved": "تم قبول تسجيلك",
   "ui-registration-rejected": "تم رفض التسجيل",
   "ui-slots-taken": "تم أخذ {registered}/{maxSlots} مكانًا · {amount} QAU لكل مشارك",

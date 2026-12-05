@@ -15,6 +15,7 @@
   "ui-password": "Password",
   "ui-register-title": "Registrati per l'airdrop",
   "ui-registered-paid": "{registered}/{maxSlots} registrati · {paid} pagati",
+  "ui-no-deadline": "Nessuna scadenza: l'airdrop rimane aperto fino a esaurimento del pool.",
   "ui-registration-approved": "Registrazione approvata",
   "ui-registration-rejected": "Registrazione rifiutata",
   "ui-slots-taken": "{registered}/{maxSlots} posti occupati · {amount} QAU per partecipante",

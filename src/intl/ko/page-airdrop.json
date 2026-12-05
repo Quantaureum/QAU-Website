@@ -15,6 +15,7 @@
   "ui-password": "비밀번호",
   "ui-register-title": "에어드랍 등록",
   "ui-registered-paid": "{registered}/{maxSlots} 등록 · {paid} 지급 완료",
+  "ui-no-deadline": "기한 없음 — 풀이 소진될 때까지 에어드롭이 열려 있습니다.",
   "ui-registration-approved": "등록이 승인되었습니다",
   "ui-registration-rejected": "등록이 거절되었습니다",
   "ui-slots-taken": "{registered}/{maxSlots} 명이 등록됨 · 1인당 {amount} QAU",

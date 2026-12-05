@@ -15,6 +15,7 @@
   "ui-password": "Neno la siri",
   "ui-register-title": "Jisajili kwa eneo la wajumuika",
   "ui-registered-paid": "{registered}/{maxSlots} wamejisajili · {paid} wamelipwa",
+  "ui-no-deadline": "Hakuna mwisho — airdrop itaendelea hadi fondi itakapomalizika.",
   "ui-registration-approved": "Usajili umekubaliwa",
   "ui-registration-rejected": "Usajili umekataliwa",
   "ui-slots-taken": "{registered}/{maxSlots} nafasi zimechukuliwa · QAU {amount} kwa mshiriki",

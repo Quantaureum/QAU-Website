@@ -15,6 +15,7 @@
   "ui-password": "Kata sandi",
   "ui-register-title": "Daftar airdrop",
   "ui-registered-paid": "{registered}/{maxSlots} terdaftar · {paid} dibayarkan",
+  "ui-no-deadline": "Tanpa batas waktu — airdrop tetap terbuka hingga kuota habis.",
   "ui-registration-approved": "Pendaftaran disetujui",
   "ui-registration-rejected": "Pendaftaran ditolak",
   "ui-slots-taken": "{registered}/{maxSlots} slot terisi · {amount} QAU per peserta",

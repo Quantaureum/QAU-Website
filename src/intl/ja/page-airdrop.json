@@ -15,6 +15,7 @@
   "ui-password": "パスワード",
   "ui-register-title": "エアドロップに登録する",
   "ui-registered-paid": "{registered}/{maxSlots} 登録 · {paid} 支払い済み",
+  "ui-no-deadline": "期限はありません——プールがなくなり次第終了します。",
   "ui-registration-approved": "登録が承認されました",
   "ui-registration-rejected": "登録は承認されませんでした",
   "ui-slots-taken": "{registered}/{maxSlots} 枠が埋まりました · 1 人あたり {amount} QAU",

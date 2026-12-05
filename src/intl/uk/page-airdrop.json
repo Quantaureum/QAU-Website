@@ -15,6 +15,7 @@
   "ui-password": "Пароль",
   "ui-register-title": "Реєстрація на аirdrop",
   "ui-registered-paid": "{registered}/{maxSlots} зареєстровано · {paid} виплачено",
+  "ui-no-deadline": "Без дедлайну — аірдроп триває, доки не буде вичерпано пул.",
   "ui-registration-approved": "Реєстрацію схвалено",
   "ui-registration-rejected": "Реєстрацію відхилено",
   "ui-slots-taken": "Зайнято {registered}/{maxSlots} місць · {amount} QAU на учасника",

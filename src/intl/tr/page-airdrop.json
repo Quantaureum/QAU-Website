@@ -15,6 +15,7 @@
   "ui-password": "Şifre",
   "ui-register-title": "Airdrop'a kayıt ol",
   "ui-registered-paid": "{registered}/{maxSlots} kayıtlı · {paid} ödendi",
+  "ui-no-deadline": "Son tarih yok — havuz tükenene kadar airdrop açık kalır.",
   "ui-registration-approved": "Kayıt onaylandı",
   "ui-registration-rejected": "Kayıt reddedildi",
   "ui-slots-taken": "{registered}/{maxSlots} yer doldu · katılımcı başına {amount} QAU",

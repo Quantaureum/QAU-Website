@@ -15,6 +15,7 @@
   "ui-password": "Mật khẩu",
   "ui-register-title": "Đăng ký airdrop",
   "ui-registered-paid": "{registered}/{maxSlots} đã đăng ký · {paid} đã chi trả",
+  "ui-no-deadline": "Không có thời hạn — airdrop vẫn mở cho đến khi quỹ cạn.",
   "ui-registration-approved": "Đăng ký đã được phê duyệt",
   "ui-registration-rejected": "Đăng ký bị từ chối",
   "ui-slots-taken": "Đã lấy {registered}/{maxSlots} suất · {amount} QAU mỗi người",

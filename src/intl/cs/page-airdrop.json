@@ -15,6 +15,7 @@
   "ui-password": "Heslo",
   "ui-register-title": "Registrace do airdropu",
   "ui-registered-paid": "{registered}/{maxSlots} zaregistrováno · {paid} vyplaceno",
+  "ui-no-deadline": "Bez časového omezení – airdrop zůstává otevřený, dokud se fond nevyčerpá.",
   "ui-registration-approved": "Registrace schválena",
   "ui-registration-rejected": "Registrace zamítnuta",
   "ui-slots-taken": "Obsazeno {registered}/{maxSlots} míst · {amount} QAU na účastníka",

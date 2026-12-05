@@ -15,6 +15,7 @@
   "ui-password": "密碼",
   "ui-register-title": "空投報名",
   "ui-registered-paid": "已報 {registered}/{maxSlots} · 已發放 {paid}",
+  "ui-no-deadline": "無截止日期——領完即止。",
   "ui-registration-approved": "報名已通過",
   "ui-registration-rejected": "報名未通過",
   "ui-slots-taken": "已報 {registered}/{maxSlots} 名 · 每人 {amount} QAU",

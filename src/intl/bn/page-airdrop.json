@@ -15,6 +15,7 @@
   "ui-password": "পাসওয়ার্ড",
   "ui-register-title": "এয়ারড্রপে নিবন্ধন",
   "ui-registered-paid": "{registered}/{maxSlots} নিবন্ধিত · {paid} প্রদান করা হয়েছে",
+  "ui-no-deadline": "কোনো শেষ সময় নেই — পুল শেষ না হওয়া পর্যন্ত এয়ারড্রপ চালু থাকবে।",
   "ui-registration-approved": "আপনার নিবন্ধন অনুমোদিত হয়েছে",
   "ui-registration-rejected": "নিবন্ধন প্রত্যাখ্যাত হয়েছে",
   "ui-slots-taken": "{registered}/{maxSlots} স্লট নেওয়া হয়েছে · প্রতিজন {amount} QAU",

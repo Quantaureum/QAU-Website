@@ -15,6 +15,7 @@
   "ui-password": "पासवर्ड",
   "ui-register-title": "एयरड्रॉप के लिए पंजीकरण",
   "ui-registered-paid": "{registered}/{maxSlots} पंजीकृत · {paid} भुगतान किए गए",
+  "ui-no-deadline": "कोई समय-सीमा नहीं — एयरड्रॉप तब तक खुला रहेगा जब तक पूल खत्म न हो जाए।",
   "ui-registration-approved": "आपका पंजीकरण स्वीकृत हुआ",
   "ui-registration-rejected": "पंजीकरण अस्वीकृत",
   "ui-slots-taken": "{registered}/{maxSlots} स्थान लिए गए · प्रति भागीदार {amount} QAU",

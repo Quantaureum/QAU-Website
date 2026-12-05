@@ -15,6 +15,7 @@
   "ui-password": "पासवर्ड",
   "ui-register-title": "एरड्रॉपसाठी नोंदणी",
   "ui-registered-paid": "{registered}/{maxSlots} नोंदवले · {paid} दिले",
+  "ui-no-deadline": "मर्यादा नाही — कोष संपेपर्यंत एअरड्रॉप सुरू राहील.",
   "ui-registration-approved": "तुमची नोंदणी मंजूर झाली",
   "ui-registration-rejected": "नोंदणी नाकारली गेली",
   "ui-slots-taken": "{registered}/{maxSlots} जागा घेतल्या · प्रति सहभागी {amount} QAU",

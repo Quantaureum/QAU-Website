@@ -15,6 +15,7 @@
   "ui-password": "Пароль",
   "ui-register-title": "Регистрация в эйрдропе",
   "ui-registered-paid": "{registered}/{maxSlots} зарегистрировано · {paid} выплачено",
+  "ui-no-deadline": "Без срока — аирдроп открыт, пока не будет исчерпан пул.",
   "ui-registration-approved": "Регистрация одобрена",
   "ui-registration-rejected": "Регистрация отклонена",
   "ui-slots-taken": "Занято {registered}/{maxSlots} мест · {amount} QAU на участника",
