@@ -14,6 +14,7 @@ export const PUBLIC_NAV_ROUTES = [
   "/gas/",
   "/roadmap/",
   "/community/",
+  "/quantum-resistant/",
 ] as const
 
 /**

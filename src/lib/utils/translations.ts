@@ -21,6 +21,7 @@ export const EXACT_PATH_NAMESPACE_MAP: Record<string, string> = {
   "/wallets/": "page-wallets",
   "/what-is-qau/": "page-what-is-qau",
   "/what-is-the-quantaureum-network/": "page-what-is-the-quantaureum-network",
+  "/quantum-resistant/": "page-quantum-resistant",
 }
 
 export const PREFIX_PATH_NAMESPACE_MAP: Array<[string, string]> = [
