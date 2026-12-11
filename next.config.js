@@ -37,6 +37,9 @@ module.exports = (phase) => {
       // Netlify build-time vars inlined so they're available at SSR runtime.
       // ref. https://docs.netlify.com/configure-builds/environment-variables/#build-metadata
       NEXT_PUBLIC_CONTEXT: process.env.CONTEXT,
+      // Baked once per build so "Website last updated" reflects the deploy
+      // date instead of the stale committed published.json value.
+      NEXT_PUBLIC_BUILD_DATE: new Date().toISOString(),
       // Resolve site URL once at build time. NEXT_PUBLIC_SITE_URL (set in
       // netlify.toml for dev/staging) takes precedence, then Netlify's
       // deploy-specific URLs, falling back to the production domain.

@@ -19,8 +19,8 @@ Quantaureum is an independent post-quantum secure Layer-1 blockchain, built in G
 
 - Native token: QAU (18 decimals, 100,000,000 total supply)
 - Chain IDs: mainnet 1668, testnet 1669, devnet 1333
-- Post-quantum cryptography: Dilithium3 signatures (NIST FIPS 204) and Kyber768 KEM (NIST FIPS 203), replacing ECDSA
-- Consensus: QPOS (Quantum Proof of Stake) with threshold (QTD) key signing
+- Post-quantum cryptography: CRYSTALS-Dilithium3 signatures and CRYSTALS-Kyber768 key encapsulation (round-3 parameter sets), replacing ECDSA
+- Consensus: QPOS (Quantum Proof of Stake); validators sign blocks and votes individually with Dilithium3, and finality comes from a stake-weighted quorum
 - Smart contracts: QVM virtual machine with QASM assembly
 - Block explorer: ${SITE_URL}/explorer (also explorer.quantaureum.com)
 

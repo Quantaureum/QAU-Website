@@ -26,5 +26,5 @@
   "staking-term": "质押",
   "staking-definition": "存入一定数量的<a href=\"/glossary/#qau\">量子金币</a>（你的质押）以成为验证者并保护网络。在<a href=\"/glossary/#pos\">权益证明 (PoS)</a>共识模型下，验证者检查交易并提议<a href=\"/glossary/#block\">区块</a>。质押为你提供了经济激励，促使你为了网络的最佳利益行事。你将因履行<a href=\"/glossary/#validator\">验证者</a>职责而获得奖励，但如果不这样做，则会损失不同数量的 QAU。<a href=\"/staking/\">更多关于量子金链质押的信息</a>。",
   "validator-term": "验证者",
-  "validator-definition": "<a href=\"/glossary/#pos\">权益证明 (PoS)</a>系统中的一个<a href=\"/glossary/#node\">节点</a>，负责存储数据、处理交易并将新区块添加到区块链中。要激活验证者软件，你需要能够<a href=\"/glossary/#staking\">质押</a> 6,000 个 QAU。<a href=\"/staking/\">更多关于量子金链质押的信息</a>。"
+  "validator-definition": "<a href=\"/glossary/#pos\">权益证明 (PoS)</a>系统中的一个<a href=\"/glossary/#node\">节点</a>，负责存储数据、处理交易并将新区块添加到区块链中。激活验证者软件需要质押 QAU（创世验证者各质押 6,000 QAU；协议最低为 32 QAU，独立验证者加入尚未开放）。<a href=\"/staking/\">更多关于量子金链质押的信息</a>。"
 }

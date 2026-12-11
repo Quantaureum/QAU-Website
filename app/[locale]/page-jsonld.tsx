@@ -36,11 +36,11 @@ export default async function IndexPageJsonLD({
     },
     {
       q: "How is Quantaureum quantum-secure?",
-      a: "Quantaureum uses post-quantum cryptography: Dilithium3 signatures (NIST FIPS 204) and Kyber768 KEM (NIST FIPS 203), replacing ECDSA.",
+      a: "Quantaureum uses post-quantum cryptography: CRYSTALS-Dilithium3 signatures and CRYSTALS-Kyber768 key encapsulation (round-3 parameter sets), replacing ECDSA.",
     },
     {
       q: "What consensus does Quantaureum use?",
-      a: "Quantaureum uses QPOS (Quantum Proof of Stake) with threshold (QTD) key signing.",
+      a: "Quantaureum uses QPOS (Quantum Proof of Stake): validators sign blocks and votes individually with Dilithium3, and finality comes from a stake-weighted quorum.",
     },
   ]
 

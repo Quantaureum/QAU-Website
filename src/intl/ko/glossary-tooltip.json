@@ -26,5 +26,5 @@
   "staking-term": "스테이킹",
   "staking-definition": "일정량의 <a href=\"/glossary/#qau\">이더</a>(스테이크)를 예치하여 검증자가 되고 네트워크를 보호하는 것입니다. 검증자는 <a href=\"/glossary/#pos\">지분 증명 (PoS)</a> 합의 모델에 따라 트랜잭션을 확인하고 <a href=\"/glossary/#block\">블록</a>을 제안합니다. 스테이킹은 네트워크의 최선의 이익을 위해 행동하도록 경제적 인센티브를 제공합니다. <a href=\"/glossary/#validator\">검증자</a> 의무를 수행하면 보상을 받지만, 그렇지 않으면 다양한 양의 QAU를 잃게 됩니다. <a href=\"/staking/\">쿠앤타리움 스테이킹에 대해 더 알아보기</a>.",
   "validator-term": "검증자",
-  "validator-definition": "데이터 저장, 트랜잭션 처리, 블록체인에 새 블록 추가를 담당하는 <a href=\"/glossary/#pos\">지분 증명</a> 시스템의 <a href=\"/glossary/#node\">노드</a>. 검증자 소프트웨어를 활성화하려면 6,000 QAU를 <a href=\"/glossary/#staking\">스테이크</a>할 수 있어야 한다. <a href=\"/staking/\">Quantaureum에서 스테이킹 자세히 보기</a>."
+  "validator-definition": "A <a href=\"/glossary/#node\">node</a> in a <a href=\"/glossary/#pos\">proof-of-stake</a> system responsible for storing data, processing transactions, and adding new blocks to the blockchain. Activating validator software requires bonding QAU (the genesis validators bonded 6,000 QAU each; the protocol minimum is 32 QAU, and independent onboarding is not open yet). <a href=\"/staking/\">More on staking in Quantaureum</a>."
 }

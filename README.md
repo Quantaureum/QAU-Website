@@ -3,7 +3,7 @@
   <h1>👋 Welcome to quantaureum.com</h1>
 </div>
 
-This is the repo for [quantaureum.com](https://quantaureum.com), the official website of Quantaureum — a quantum-safe blockchain powered by post-quantum cryptography (ML-DSA / Dilithium3 and ML-KEM / Kyber), the QPOS consensus protocol, GM-QTD threshold signatures, and a proposed (not yet implemented) Stardust governance model.
+This is the repo for [quantaureum.com](https://quantaureum.com), the official website of Quantaureum — a quantum-safe blockchain powered by post-quantum cryptography (CRYSTALS-Dilithium3 signatures and CRYSTALS-Kyber768 key encapsulation, round-3 parameter sets), the QPOS consensus protocol (validators sign individually with Dilithium3 and finalize by stake-weighted quorum), and a proposed (not yet implemented) Stardust governance model.
 
 The site's purpose is to be the best portal to Quantaureum for our growing global community.
 

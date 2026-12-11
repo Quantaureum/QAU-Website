@@ -26,5 +26,5 @@
   "staking-term": "質押",
   "staking-definition": "存入一定數量的<a href=\"/glossary/#qau\">量子金幣</a>（你的質押）以成為驗證者並保護網路。在<a href=\"/glossary/#pos\">權益證明 (PoS)</a>共識模型下，驗證者檢查交易並提案<a href=\"/glossary/#block\">區塊</a>。質押為你提供了經濟誘因，促使你為了網路的最佳利益行事。你將因履行<a href=\"/glossary/#validator\">驗證者</a>職責而獲得獎勵，但如果不這樣做，則會損失不同數量的 QAU。<a href=\"/staking/\">更多關於量子金链質押的資訊</a>。",
   "validator-term": "驗證者",
-  "validator-definition": "<a href=\"/glossary/#pos\">權益證明</a>系統中的<a href=\"/glossary/#node\">節點</a>，負責儲存資料、處理交易並為區塊鏈增加新區塊。要啟用驗證者軟體，必須能<a href=\"/glossary/#staking\">質押</a> 6,000 QAU。<a href=\"/staking/\">更多關於在 Quantaureum 上質押的資訊</a>。"
+  "validator-definition": "A <a href=\"/glossary/#node\">node</a> in a <a href=\"/glossary/#pos\">proof-of-stake</a> system responsible for storing data, processing transactions, and adding new blocks to the blockchain. Activating validator software requires bonding QAU (the genesis validators bonded 6,000 QAU each; the protocol minimum is 32 QAU, and independent onboarding is not open yet). <a href=\"/staking/\">More on staking in Quantaureum</a>."
 }

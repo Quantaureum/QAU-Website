@@ -26,5 +26,5 @@
   "staking-term": "ステーキング",
   "staking-definition": "一定量の<a href=\"/glossary/#qau\">クアンタ</a>（あなたのステーク）を預け入れてバリデータになり、ネットワークを保護することです。バリデータは、<a href=\"/glossary/#pos\">プルーフ・オブ・ステーク (PoS)</a>コンセンサス・モデルの下でトランザクションをチェックし、<a href=\"/glossary/#block\">ブロック</a>を提案します。ステーキングは、ネットワークの最善の利益のために行動する経済的インセンティブを与えます。<a href=\"/glossary/#validator\">バリデータ</a>の義務を果たすと報酬が得られますが、果たさない場合はさまざまな量のQAUを失います。<a href=\"/staking/\">クアンタリアムのステーキングの詳細</a>",
   "validator-term": "バリデータ",
-  "validator-definition": "データの保存、トランザクションの処理、ブロックチェーンへの新規ブロックの追加を担う<a href=\"/glossary/#pos\">プルーフ・オブ・ステーク</a>システムの<a href=\"/glossary/#node\">ノード</a>。バリデーターソフトウェアをアクティブ化するには、6,000 QAUを<a href=\"/glossary/#staking\">ステーク</a>できる必要がある。<a href=\"/staking/\">Quantaureumでのステーキングの詳細</a>。"
+  "validator-definition": "A <a href=\"/glossary/#node\">node</a> in a <a href=\"/glossary/#pos\">proof-of-stake</a> system responsible for storing data, processing transactions, and adding new blocks to the blockchain. Activating validator software requires bonding QAU (the genesis validators bonded 6,000 QAU each; the protocol minimum is 32 QAU, and independent onboarding is not open yet). <a href=\"/staking/\">More on staking in Quantaureum</a>."
 }
