@@ -81,7 +81,7 @@ export default async function Page(props: { params: Promise<Params> }) {
         }
         description={t("page-upgrades-bug-bounty-subtitle")}
         buttons={[
-          <ButtonLink key="submit" href="https://bbp-form.quantaureum.com/">
+          <ButtonLink key="submit" href="mailto:security@quantaureum.com">
             {t("page-upgrades-bug-bounty-submit")}
           </ButtonLink>,
           <ButtonLink
@@ -99,12 +99,15 @@ export default async function Page(props: { params: Promise<Params> }) {
 
       <MainArticle className="flow *:px-page! **:[:is(p,ul,ol)]:max-w-3xl">
         <div className="flow space-y-space-3x bg-background-highlight pt-space-3x pb-space-2x">
+          <p className="text-sm text-body-medium">
+            {t("page-upgrades-bug-bounty-submit-fallback")}
+          </p>
           <Section id="in-scope">
             <h2>{t("page-upgrades-bug-bounty-validity")}</h2>
             <p>
               {t.rich("page-upgrades-bug-bounty-validity-desc", {
                 a: (chunks) => (
-                  <InlineLink href="https://bbp-form.quantaureum.com/">
+                  <InlineLink href="mailto:security@quantaureum.com">
                     {chunks}
                   </InlineLink>
                 ),

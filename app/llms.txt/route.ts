@@ -29,7 +29,7 @@ quantaureum.com is the primary educational hub for Quantaureum, covering everyth
 const SECURITY = `## Security & Bug Bounty
 
 - [Quantaureum project Bug Bounty Program](${SITE_URL}/bug-bounty): rewards for vulnerabilities in Quantaureum's core protocol, execution and consensus clients, the QVM/QASM execution engine, and key smart contracts.
-- [Bug bounty submission guidance for AI agents](https://bbp-form.quantaureum.com/llms.txt): in-scope targets, proof-of-concept requirements (a Kurtosis devnet or a reproducible state test), and the validation checklist to run before confirming an issue.`
+- [How to submit a vulnerability report](${SITE_URL}/bug-bounty): email security@quantaureum.com; if the mailbox bounces, open a private contact request on GitHub instead — do not publish vulnerability details publicly.`
 
 export const GET = async () => {
   const t = await getTranslations({ locale: "en", namespace: "common" })

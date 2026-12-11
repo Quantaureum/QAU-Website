@@ -33,6 +33,7 @@
   "page-upgrades-bug-bounty-slogan": "Bug Bounty Program",
   "page-upgrades-bug-bounty-specs": "Read the developer documentation",
   "page-upgrades-bug-bounty-submit": "Submit a vulnerability report",
+  "page-upgrades-bug-bounty-submit-fallback": "如果信箱退信，請改為在 GitHub 上發起私密聯絡請求——不要公開漏洞細節。",
   "page-upgrades-bug-bounty-subtitle": "Earn up to 5,000 QAU per vulnerability from a capped fund of 25,000 QAU by finding protocol, node and cryptographic implementation bugs affecting the Quantaureum network.",
   "page-upgrades-bug-bounty-title": "Open for submissions",
   "page-upgrades-bug-bounty-type-1": "Consensus and QPOS finality bugs",

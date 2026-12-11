@@ -42,8 +42,10 @@ test("bug bounty scope names real modules and keeps one submission path", () => 
   // The bridge module exists in the node repo (node/bridge/), so naming it is
   // legitimate. What is NOT legitimate is implying a deployed product UI.
   expect(serialized).toContain("the bridge")
-  // Submission goes to the official form; the mailto address is the fallback
-  // stated in the FAQ. Both are real Quantaureum endpoints.
-  expect(source).toContain("bbp-form.quantaureum.com")
+  // Submission goes to the security mailbox (the contact of record in
+  // SECURITY.md and /.well-known/security.txt); the bbp-form subdomain no
+  // longer resolves and must not be referenced anywhere.
+  expect(source).toContain("mailto:security@quantaureum.com")
+  expect(source).not.toContain("bbp-form.quantaureum.com")
   expect(serialized).toContain("security@quantaureum.com")
 })
