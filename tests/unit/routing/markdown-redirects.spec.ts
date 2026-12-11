@@ -74,7 +74,7 @@ test("non-markdown and unconfigured-locale paths are left alone", () => {
   )
 })
 
-test("the rules register as 307 redirects and no rewrites remain", async () => {
+test("the rules register as 307 redirects and only the security.txt rewrites remain", async () => {
   // next.config.js is CJS and phase-taking, so require it the way Next does.
   const config = createRequire(__filename)("../../../next.config.js") as (
     phase: string
@@ -82,9 +82,18 @@ test("the rules register as 307 redirects and no rewrites remain", async () => {
 
   const routes = await loadCustomRoutes(await config(PHASE_PRODUCTION_BUILD))
 
+  // RFC 9116 security.txt must stay reachable at /.well-known/security.txt:
+  // the standalone deploy cannot ship a public/.well-known/ dot-directory, so
+  // next.config.js rewrites both spellings onto the route handler. Nothing
+  // else may register rewrites.
   expect(routes.rewrites.beforeFiles).toHaveLength(0)
-  expect(routes.rewrites.afterFiles).toHaveLength(0)
   expect(routes.rewrites.fallback).toHaveLength(0)
+  expect(
+    routes.rewrites.afterFiles.map((r) => [r.source, r.destination])
+  ).toEqual([
+    ["/.well-known/security.txt", "/security.txt"],
+    ["/.well-known/security.txt/", "/security.txt"],
+  ])
 
   for (const rule of mdRedirects) {
     const registered = routes.redirects.find((r) => r.source === rule.source)
