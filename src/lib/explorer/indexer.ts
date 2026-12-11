@@ -203,6 +203,17 @@ async function saveIndex(
 
 // ── scanning ───────────────────────────────────────────────────────────────
 
+export interface SyncIndexOptions {
+  /** Stop after the first scanned block (cheap peek used by callers). */
+  full?: boolean
+  /**
+   * Block budget for this call. Clamped to MAX_SCAN_PER_TICK, so no caller
+   * (including the background driver) can exceed the budget the request path
+   * was tuned for.
+   */
+  maxBlocks?: number
+}
+
 /**
  * Advance the index toward the chain head. Scans at most MAX_SCAN_PER_TICK
  * blocks per call, so repeated requests make incremental progress instead of
@@ -210,10 +221,14 @@ async function saveIndex(
  */
 export async function syncIndex(
   network: RpcNetwork,
-  opts: { full?: boolean } = {}
+  opts: SyncIndexOptions = {}
 ): Promise<IndexState> {
   const data = await loadIndex(network)
   const wantFull = opts.full ?? true
+  const budget = Math.min(
+    MAX_SCAN_PER_TICK,
+    Math.max(1, Math.floor(opts.maxBlocks ?? MAX_SCAN_PER_TICK))
+  )
   const head = await fetchBlockNumber(network)
   if (head === null) {
     data.state.lastError = "Explorer RPC is temporarily unavailable"
@@ -237,7 +252,7 @@ export async function syncIndex(
     // available immediately; deeper history backfills on later calls.
     let scanned = 0
     data.state.lastError = null
-    while (scanned < MAX_SCAN_PER_TICK) {
+    while (scanned < budget) {
       let target: number
       if (data.state.indexedUpTo < 0) {
         target = head // start at head, no blocks indexed yet

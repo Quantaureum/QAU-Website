@@ -46,7 +46,7 @@ export default async function BlocksPage(props: {
       </h1>
       <p className="mb-8 text-body-medium">
         {QAU_MAINNET.name} · {result.totalBlocks.toLocaleString()}{" "}
-        {t("page-explorer-blocks-indexed")}
+        {t("page-explorer-blocks")}
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-border">

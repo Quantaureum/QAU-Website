@@ -184,3 +184,33 @@ test("adopts a persisted snapshot for the same network", async () => {
   expect(indexState("mainnet").indexedUpTo).toBe(5)
   expect(listTransactions(10, 1, "mainnet").total).toBe(4)
 })
+
+test("honors a per-call block budget below the default", async () => {
+  mockChain(100)
+  await syncIndex("mainnet", { maxBlocks: 3 })
+  // Head + the next 2 historical blocks: exactly 3 blocks scanned.
+  const state = indexState("mainnet")
+  expect(state.indexedUpTo).toBe(100)
+  expect(state.indexedDownTo).toBe(98)
+  expect(state.indexedUpTo - state.indexedDownTo + 1).toBe(3)
+})
+
+test("a per-call budget above the default is capped at MAX_SCAN_PER_TICK", async () => {
+  mockChain(100)
+  await syncIndex("mainnet", { maxBlocks: 3 })
+  // Drop the RPC cache so the remocked head is actually fetched (a cached
+  // eth_blockNumber would leave the head unchanged and skip this tick); a
+  // head change also bypasses the min-interval guard.
+  resetRpc()
+  mockChain(101)
+  await syncIndex("mainnet", { maxBlocks: 1000 })
+  const state = indexState("mainnet")
+  // This call scanned exactly one capped budget: catch-up block 101 plus 9
+  // backfill blocks (downTo 98 -> 89). An uncapped 1000 budget would have
+  // walked all the way to genesis.
+  expect(state.indexedUpTo).toBe(101)
+  expect(state.indexedDownTo).toBe(89)
+  expect(state.indexedUpTo - state.indexedDownTo + 1).toBe(
+    MAX_SCAN_PER_TICK + 3
+  )
+})

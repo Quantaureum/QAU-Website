@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server"
 import type { PageParams } from "@/lib/types"
 
 import {
+  formatIndexedCount,
   hexToNumber,
   hexToTimestamp,
   qauFromWeiHex,
@@ -18,6 +19,7 @@ import {
   addressDirectionCounts,
   addressTransactionList,
   getAddressInfo,
+  isIndexComplete,
   syncIndex,
 } from "@/lib/explorer/api"
 import { isAddress } from "@/lib/explorer/rpc"
@@ -58,6 +60,9 @@ export default async function AddressPage(props: {
 
   const page = Math.max(1, Number(pageParam ?? 1) || 1)
   const limit = Math.min(50, Math.max(10, Number(limitParam ?? 25) || 25))
+  // The per-address counts come from the tx index, so until the index reaches
+  // genesis they are lower bounds and must be presented as such.
+  const indexComplete = isIndexComplete("mainnet")
   const dirs = addressDirectionCounts(address)
   const txList = addressTransactionList(address, limit, page)
 
@@ -98,7 +103,7 @@ export default async function AddressPage(props: {
                 ↑ {t("page-explorer-from")}
               </span>
               <span className="text-xl font-semibold">
-                {dirs.outgoing.toLocaleString()}
+                {formatIndexedCount(dirs.outgoing, indexComplete)}
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-2">
@@ -106,7 +111,7 @@ export default async function AddressPage(props: {
                 ↓ {t("page-explorer-to")}
               </span>
               <span className="text-xl font-semibold">
-                {dirs.incoming.toLocaleString()}
+                {formatIndexedCount(dirs.incoming, indexComplete)}
               </span>
             </div>
           </div>
@@ -129,12 +134,17 @@ export default async function AddressPage(props: {
 
       <section>
         <h2 className="mb-4 text-2xl font-semibold">
-          {t("page-explorer-transactions")} ({txList.total.toLocaleString()})
+          {t("page-explorer-transactions")} (
+          {formatIndexedCount(txList.total, indexComplete)})
         </h2>
         {txList.txs.length === 0 ? (
-          <p className="rounded-xl border border-border p-6 text-body-medium">
-            {t("page-explorer-address-txs-empty")}
-          </p>
+          // Once the index is complete an empty list is the truth; the
+          // "still building" notice only applies while it is not.
+          indexComplete ? null : (
+            <p className="rounded-xl border border-border p-6 text-body-medium">
+              {t("page-explorer-address-txs-empty")}
+            </p>
+          )
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
