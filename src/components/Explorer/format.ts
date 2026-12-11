@@ -57,3 +57,33 @@ export function dateFromHex(hex: string | null | undefined): string {
     new Date(ts * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC"
   )
 }
+
+// ── index-derived values ───────────────────────────────────────────────────
+// The transaction index is a contiguous window that grows toward genesis.
+// Until it is complete, every count derived from it is a partial count and
+// must not be presented as a total.
+
+/**
+ * Render an index-derived count. A complete index yields the exact total; an
+ * incomplete one yields a placeholder while still empty, or the value with a
+ * "+" suffix as a visible lower bound.
+ */
+export function formatIndexedCount(count: number, complete: boolean): string {
+  if (complete) return count.toLocaleString()
+  return count > 0 ? `${count.toLocaleString()}+` : "—"
+}
+
+/** Progress label key: only a complete index is "up to date". */
+export function indexProgressLabelKey(
+  complete: boolean
+): "page-explorer-up-to-date" | "page-explorer-scanning" {
+  return complete ? "page-explorer-up-to-date" : "page-explorer-scanning"
+}
+
+/** True while an empty list must be explained as "still indexing". */
+export function isIndexingPlaceholder(
+  listLength: number,
+  complete: boolean
+): boolean {
+  return listLength === 0 && !complete
+}

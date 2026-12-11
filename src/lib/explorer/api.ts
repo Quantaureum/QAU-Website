@@ -6,6 +6,7 @@ import {
   addressDirectionCounts,
   addressTransactionList,
   indexState,
+  isIndexComplete,
   listTransactions,
   syncIndex,
   totalTxCount,
@@ -35,6 +36,7 @@ export {
   addressDirectionCounts,
   addressTransactionList,
   indexState,
+  isIndexComplete,
   listTransactions,
   syncIndex,
   totalTxCount,
@@ -143,9 +145,10 @@ export interface TxDto {
   status: "success" | "failed" | "pending" | "unknown"
   isContractCreation: boolean
   contractAddress?: string | null
-  /** old-site QC fields (public RPC has no qau_* access; derived) */
+  /** old-site QC fields: the scheme is what the node reports, never assumed. */
   txType: string
-  signatureType: string
+  signatureType: string | null
+  /** Always null: the public RPC only serves truncated previews. */
   publicKey: string | null
   signature: string | null
   isPending: boolean
@@ -190,7 +193,7 @@ export async function toTxDto(
     isContractCreation: tx.to === null,
     contractAddress: receipt?.contractAddress ?? null,
     txType: tx.type ?? "0x0",
-    signatureType: "dilithium3",
+    signatureType: tx.signatureType ?? null,
     publicKey: null,
     signature: null,
     isPending: tx.blockNumber === null || tx.blockNumber === undefined,

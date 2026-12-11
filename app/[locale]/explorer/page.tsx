@@ -5,10 +5,13 @@ import type { PageParams } from "@/lib/types"
 
 import BlockBarChart from "@/components/Explorer/BlockBarChart"
 import {
+  formatIndexedCount,
   gasFromHex,
   gweiFromHex,
   hexToNumber,
   hexToTimestamp,
+  indexProgressLabelKey,
+  isIndexingPlaceholder,
   qauFromWeiHex,
   shortHash,
   timeAgo,
@@ -198,7 +201,10 @@ export default async function ExplorerPage(props: {
               {t("page-explorer-total-transactions")}
             </dt>
             <dd className="mt-1 font-mono text-xl font-semibold">
-              {stats.totalTransactions.toLocaleString()}
+              {formatIndexedCount(
+                stats.totalTransactions,
+                stats.txIndex.complete
+              )}
             </dd>
           </div>
           <div className="rounded-xl border border-border p-4">
@@ -221,9 +227,7 @@ export default async function ExplorerPage(props: {
         <p className="mt-3 text-xs text-body-medium">
           {t("page-explorer-index-progress")}:{" "}
           {Math.round(stats.txIndex.progress * 100)}% ·{" "}
-          {stats.txIndex.scanning
-            ? t("page-explorer-scanning")
-            : t("page-explorer-up-to-date")}
+          {t(indexProgressLabelKey(stats.txIndex.complete))}
         </p>
       </section>
 
@@ -313,64 +317,70 @@ export default async function ExplorerPage(props: {
             {t("page-explorer-view-all-transactions")}
           </Link>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-left text-body-medium">
-              <tr>
-                <th className="p-3">{t("page-explorer-tx-hash")}</th>
-                <th className="p-3">{t("page-explorer-block")}</th>
-                <th className="p-3">{t("page-explorer-from")}</th>
-                <th className="p-3">{t("page-explorer-to")}</th>
-                <th className="p-3">{t("page-explorer-value")}</th>
-                <th className="p-3">{t("page-explorer-status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {txs.filter(Boolean).map((tx) => (
-                <tr
-                  key={tx!.hash}
-                  className="border-b border-border last:border-0"
-                >
-                  <td className="p-3 font-mono">
-                    <Link
-                      href={`/explorer/tx/${tx!.hash}/`}
-                      className="text-primary hover:underline"
-                    >
-                      {shortHash(tx!.hash, 10, 8)}
-                    </Link>
-                  </td>
-                  <td className="p-3 font-mono">
-                    {hexToNumber(tx!.blockNumber).toLocaleString()}
-                  </td>
-                  <td className="p-3 font-mono text-xs">
-                    {shortHash(tx!.from, 8, 6)}
-                  </td>
-                  <td className="p-3 font-mono text-xs">
-                    {tx!.to
-                      ? shortHash(tx!.to, 8, 6)
-                      : t("page-explorer-contract-creation")}
-                  </td>
-                  <td className="p-3 font-mono">
-                    {qauFromWeiHex(tx!.value, 4)} QAU
-                  </td>
-                  <td className="p-3">
-                    <span
-                      className={
-                        tx!.status === "success"
-                          ? "rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success"
-                          : tx!.status === "failed"
-                            ? "rounded-full bg-error/10 px-2 py-0.5 text-xs font-semibold text-error"
-                            : "rounded-full bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning"
-                      }
-                    >
-                      {t(`page-explorer-${tx!.status}`)}
-                    </span>
-                  </td>
+        {isIndexingPlaceholder(txs.length, stats.txIndex.complete) ? (
+          <p className="rounded-xl border border-border p-6 text-body-medium">
+            {t("page-explorer-txs-empty")}
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-body-medium">
+                <tr>
+                  <th className="p-3">{t("page-explorer-tx-hash")}</th>
+                  <th className="p-3">{t("page-explorer-block")}</th>
+                  <th className="p-3">{t("page-explorer-from")}</th>
+                  <th className="p-3">{t("page-explorer-to")}</th>
+                  <th className="p-3">{t("page-explorer-value")}</th>
+                  <th className="p-3">{t("page-explorer-status")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {txs.filter(Boolean).map((tx) => (
+                  <tr
+                    key={tx!.hash}
+                    className="border-b border-border last:border-0"
+                  >
+                    <td className="p-3 font-mono">
+                      <Link
+                        href={`/explorer/tx/${tx!.hash}/`}
+                        className="text-primary hover:underline"
+                      >
+                        {shortHash(tx!.hash, 10, 8)}
+                      </Link>
+                    </td>
+                    <td className="p-3 font-mono">
+                      {hexToNumber(tx!.blockNumber).toLocaleString()}
+                    </td>
+                    <td className="p-3 font-mono text-xs">
+                      {shortHash(tx!.from, 8, 6)}
+                    </td>
+                    <td className="p-3 font-mono text-xs">
+                      {tx!.to
+                        ? shortHash(tx!.to, 8, 6)
+                        : t("page-explorer-contract-creation")}
+                    </td>
+                    <td className="p-3 font-mono">
+                      {qauFromWeiHex(tx!.value, 4)} QAU
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={
+                          tx!.status === "success"
+                            ? "rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success"
+                            : tx!.status === "failed"
+                              ? "rounded-full bg-error/10 px-2 py-0.5 text-xs font-semibold text-error"
+                              : "rounded-full bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning"
+                        }
+                      >
+                        {t(`page-explorer-${tx!.status}`)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </main>
   )

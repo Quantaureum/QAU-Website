@@ -135,7 +135,7 @@ export default async function TxPage(props: {
             <Row label={t("page-explorer-tx-type")} value={tx.txType} mono />
             <Row
               label={t("page-explorer-signature-type")}
-              value={tx.signatureType}
+              value={tx.signatureType ?? "—"}
               mono
             />
             <Row

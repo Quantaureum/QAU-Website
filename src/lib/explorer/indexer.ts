@@ -337,6 +337,11 @@ export function indexState(network: RpcNetwork = "mainnet"): IndexState {
   return mem(network).state
 }
 
+/** True once the scanned window reaches genesis, so its counts are totals. */
+export function isIndexComplete(network: RpcNetwork = "mainnet"): boolean {
+  return mem(network).state.indexedDownTo === 0
+}
+
 export function listTransactions(
   limit: number,
   page: number,

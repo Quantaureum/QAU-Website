@@ -220,6 +220,8 @@ export interface QauTx {
   v?: string
   r?: string
   s?: string
+  /** Scheme the node reports for this transaction (e.g. "dilithium3"). */
+  signatureType?: string
 }
 
 export interface QauLog {
