@@ -19,7 +19,40 @@ import { useLocale, useTranslations } from "next-intl"
 
 import TurnstileWidget from "@/components/TurnstileWidget"
 
+import { trackCustomEvent } from "@/lib/utils/matomo"
+
+import {
+  poolQau,
+  progressRatio,
+  shouldShowProgress,
+} from "@/lib/airdrop/conversion"
 import { API_ERROR_KEYS, SLOTS_FULL_ERROR_KEY } from "@/lib/airdrop/errorCodes"
+
+const UTM_STORAGE_KEY = "quantaureum-airdrop-utm"
+
+/** Persist utm attribution (statistics only) and report the funnel entry. */
+function captureUtmAndPageView(): void {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const utmSource = params.get("utm_source")
+    const utmCampaign = params.get("utm_campaign")
+    if (utmSource || utmCampaign) {
+      window.localStorage.setItem(
+        UTM_STORAGE_KEY,
+        JSON.stringify({ utmSource, utmCampaign, at: Date.now() })
+      )
+    }
+    const stored = window.localStorage.getItem(UTM_STORAGE_KEY) ?? ""
+    trackCustomEvent({
+      eventCategory: "airdrop-funnel",
+      eventAction: "page_view",
+      eventName: stored,
+    })
+  } catch {
+    // localStorage can throw in restrictive privacy modes; tracking must
+    // never break the funnel.
+  }
+}
 
 type Phase = "loading" | "not_started" | "open" | "ended"
 
@@ -95,6 +128,12 @@ export function AirdropRegistration() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Funnel entry: capture utm attribution (statistics only, localStorage)
+  // and mark the page_view step.
+  useEffect(() => {
+    captureUtmAndPageView()
+  }, [])
+
   // Localized text for a server error response (machine code → copy).
   const errorText = (data: ApiResponse): string => {
     if (data.code === "slots_full") {
@@ -104,20 +143,41 @@ export function AirdropRegistration() {
       })
     }
     const key = data.code ? API_ERROR_KEYS[data.code] : undefined
-    return key ? t(key) : t("ui-network-error")
+    const text = key ? t(key) : t("ui-network-error")
+    // Point too-young rejections at the eligibility checker instead of a bare
+    // error (conversion checklist item 2: explain the "why", not just the no).
+    if (data.code === "account_too_young") {
+      return `${text} ${t("ui-too-young-hint")}`
+    }
+    return text
   }
 
   const openParticipation = async () => {
     setAuthError("")
     setError("")
+    trackCustomEvent({
+      eventCategory: "airdrop-funnel",
+      eventAction: "participate_click",
+      eventName: "",
+    })
     try {
       const res = await fetch("/api/airdrop/auth/me")
       const data = (await res.json()) as MeResponse
       setMe(data)
       setScreen(data.authenticated ? "register" : "oauth")
+      trackCustomEvent({
+        eventCategory: "airdrop-funnel",
+        eventAction: data.authenticated ? "session_ok" : "oauth_offered",
+        eventName: "",
+      })
     } catch {
       setMe(null)
       setScreen("oauth")
+      trackCustomEvent({
+        eventCategory: "airdrop-funnel",
+        eventAction: "oauth_offered",
+        eventName: "",
+      })
     }
   }
 
@@ -142,22 +202,43 @@ export function AirdropRegistration() {
       if (data.success) {
         const sybil = data.sybil as { status?: string } | undefined
         const sybilStatus = sybil?.status
+        let kind: DoneState["kind"] = "rejected"
+        let message = t("ui-msg-sybil-rejected")
         if (data.code === "already_registered" || data.alreadyRegistered) {
-          setDone({ kind: "already", message: t("ui-already-registered") })
+          kind = "already"
+          message = t("ui-already-registered")
         } else if (
           data.code === "sybil_approved" ||
           sybilStatus === "approved"
         ) {
-          setDone({ kind: "approved", message: t("ui-msg-sybil-approved") })
+          kind = "approved"
+          message = t("ui-msg-sybil-approved")
         } else if (data.code === "sybil_hold" || sybilStatus === "hold") {
-          setDone({ kind: "hold", message: t("ui-msg-sybil-hold") })
-        } else {
-          setDone({ kind: "rejected", message: t("ui-msg-sybil-rejected") })
+          kind = "hold"
+          message = t("ui-msg-sybil-hold")
         }
+        setDone({ kind, message })
         setScreen("done")
+        trackCustomEvent({
+          eventCategory: "airdrop-funnel",
+          eventAction:
+            kind === "approved"
+              ? "approved"
+              : kind === "hold"
+                ? "approved_hold"
+                : kind === "already"
+                  ? "already_registered"
+                  : "rejected",
+          eventName: "",
+        })
         void refreshStatus()
       } else {
         setError(errorText(data))
+        trackCustomEvent({
+          eventCategory: "airdrop-funnel",
+          eventAction: "submit_failed",
+          eventName: String(data.code ?? ""),
+        })
       }
     } catch {
       setError(t("ui-network-error"))
@@ -238,6 +319,13 @@ export function AirdropRegistration() {
           <a
             className="flex w-full items-center justify-center gap-2 rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
             href={`/api/airdrop/auth/oauth/github?locale=${locale}`}
+            onClick={() =>
+              trackCustomEvent({
+                eventCategory: "airdrop-funnel",
+                eventAction: "github_oauth_start",
+                eventName: "",
+              })
+            }
           >
             <svg
               aria-hidden="true"
@@ -297,19 +385,65 @@ export function AirdropRegistration() {
   }
 
   // default: status → CTA
+  const registered = status?.registered ?? 0
+  const maxSlots = status?.maxSlots ?? 0
   return card(
     <div className="space-y-4 text-center">
       <h2 className="text-lg font-semibold">{t("page-airdrop-title")}</h2>
-      {status && (
-        <p className="text-sm text-gray-600">
-          {t("ui-registered-paid", {
-            registered: status.registered,
-            maxSlots: status.maxSlots,
-            paid: status.paid,
-          })}
+      {status && maxSlots > 0 && (
+        <>
+          {/* Conversion checklist: the raw n/80000 counter is negative social
+              proof at launch — show the pool framing, and the milestone bar
+              only once the count turns into a positive signal. */}
+          <p className="text-sm font-semibold text-gray-700">
+            {t("ui-pool-line", {
+              poolQau: poolQau(maxSlots, status.amountPerUser).toLocaleString(),
+              maxSlots: maxSlots.toLocaleString(),
+            })}
+          </p>
+          {shouldShowProgress(registered) && (
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-gray-200"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={maxSlots}
+              aria-valuenow={registered}
+            >
+              <div
+                className="h-full rounded-full bg-blue-600"
+                style={{
+                  width: `${Math.round(progressRatio(registered, maxSlots) * 100)}%`,
+                }}
+              />
+            </div>
+          )}
+          <p className="text-xs text-gray-500">
+            {shouldShowProgress(registered)
+              ? t("ui-progress-claimed", {
+                  registered: registered.toLocaleString(),
+                  maxSlots: maxSlots.toLocaleString(),
+                })
+              : t("ui-slots-limited")}
+          </p>
+        </>
+      )}
+      <ol className="space-y-1 text-left text-sm text-gray-600">
+        <li>
+          1. {t("ui-step-1")} · {t("ui-step-1-duration")}
+        </li>
+        <li>
+          2. {t("ui-step-2")} · {t("ui-step-2-duration")}
+        </li>
+        <li>
+          3. {t("ui-step-3")} · {t("ui-step-3-duration")}
+        </li>
+      </ol>
+      <p className="text-xs text-gray-500">{t("ui-no-deadline")}</p>
+      {status && maxSlots > 0 && (
+        <p className="text-xs font-medium text-gray-600">
+          {t("ui-slots-badge", { maxSlots: maxSlots.toLocaleString() })}
         </p>
       )}
-      <p className="text-xs text-gray-500">{t("ui-no-deadline")}</p>
       <button className={btnCls} onClick={() => void openParticipation()}>
         {t("ui-participate")}
       </button>
