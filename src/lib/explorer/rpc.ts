@@ -45,7 +45,9 @@ const REQUEST_INTERVAL_MS = 200
 const CACHE_TTL_MS = 5_000
 const MAX_PENDING = 64
 const MAX_QUEUE_WAIT_MS = 10_000
-const RATE_LIMIT_COOLDOWN_MS = 60_000
+// A rate-limit answer gets a long backoff: probing every minute while the
+// gateway ban is active counts as fresh violations and keeps extending it.
+const RATE_LIMIT_COOLDOWN_MS = 10 * 60 * 1000
 
 export class RpcUnavailableError extends Error {
   constructor() {
