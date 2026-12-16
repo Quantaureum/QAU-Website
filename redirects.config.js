@@ -90,7 +90,6 @@ module.exports = [
   ["/dapps", "/explorer/"],
   ["/team", "/what-is-quantaureum/"],
   ["/donate", "/"],
-  ["/blog", "/"],
   ["/tds", "/"],
   ["/trillion-dollar-security", "/"],
   ["/10-years", "/"],

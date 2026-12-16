@@ -16,6 +16,7 @@ export const EXACT_PATH_NAMESPACE_MAP: Record<string, string> = {
   "/assets/": "page-assets",
   "/get-qau/": "page-get-qau",
   "/bug-bounty/": "page-bug-bounty",
+  "/blog/": "page-blog",
   "/feedback/": "page-feedback",
   "/open-source/": "page-open-source",
   "/wallets/": "page-wallets",

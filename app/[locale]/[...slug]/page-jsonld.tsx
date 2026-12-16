@@ -94,6 +94,7 @@ export default async function SlugJsonLD({
         author: authorIds,
         contributor: contributorList,
         publisher: REFERENCE.QUANTAUREUM_ORG,
+        datePublished: frontmatter.published,
         dateModified: frontmatter.published,
         mainEntityOfPage: url,
         about: {
