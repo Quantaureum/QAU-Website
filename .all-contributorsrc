@@ -1,1 +1,93 @@
-{"projectName":"quantaureum-website","projectOwner":"Quantaureum","repoType":"github","repoHost":"https://github.com","files":["README.md"],"imageSize":100,"contributorsPerLine":7,"contributors":[]}
+{
+  "projectName": "quantaureum-website",
+  "projectOwner": "Quantaureum",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": [
+    "README.md"
+  ],
+  "imageSize": 100,
+  "contributorsPerLine": 7,
+  "contributors": [
+    {
+      "login": "santigita",
+      "name": "Voxy",
+      "avatar_url": "https://avatars.githubusercontent.com/u/0?v=4",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "AirdropGlobe",
+      "name": "Dirga (AirdropGlobe)",
+      "avatar_url": "https://avatars.githubusercontent.com/u/86565872?v=4",
+      "profile": "https://github.com/AirdropGlobe",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "bigokadir1-coder",
+      "name": "bigokadir1-coder",
+      "avatar_url": "https://avatars.githubusercontent.com/u/364241578?v=4",
+      "profile": "https://github.com/bigokadir1-coder",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "jes16jupyter",
+      "name": "JesJupyter",
+      "avatar_url": "https://avatars.githubusercontent.com/u/153517808?v=4",
+      "profile": "https://github.com/jes16jupyter",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "santohel",
+      "name": "santohel",
+      "avatar_url": "https://avatars.githubusercontent.com/u/72332278?v=4",
+      "profile": "https://github.com/santohel",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "garp702",
+      "name": "garp702",
+      "avatar_url": "https://avatars.githubusercontent.com/u/354612231?v=4",
+      "profile": "https://github.com/garp702",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "0xMissy22",
+      "name": "0xMissy",
+      "avatar_url": "https://avatars.githubusercontent.com/u/69070048?v=4",
+      "profile": "https://github.com/0xMissy22",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "skymiller1509-blip",
+      "name": "skymiller1509-blip",
+      "avatar_url": "https://avatars.githubusercontent.com/u/354990431?v=4",
+      "profile": "https://github.com/skymiller1509-blip",
+      "contributions": [
+        "security"
+      ]
+    },
+    {
+      "login": "0xgoryu",
+      "name": "RYU (0xgoryu)",
+      "avatar_url": "https://avatars.githubusercontent.com/u/35300895?v=4",
+      "profile": "https://github.com/0xgoryu",
+      "contributions": [
+        "security"
+      ]
+    }
+  ]
+}
