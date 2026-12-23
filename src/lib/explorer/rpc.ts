@@ -119,11 +119,12 @@ export async function rpc<T = unknown>(
         error?: { message?: string }
       }
       if (body.error !== undefined) {
-        state.blockedUntil =
-          Date.now() +
-          (/rate limit/i.test(body.error?.message ?? "")
-            ? RATE_LIMIT_COOLDOWN_MS
-            : CACHE_TTL_MS)
+        // Only rate limiting justifies a global cooldown. JSON-RPC errors for
+        // caller-supplied bad params (or unsupported methods) are per-request
+        // failures and must not poison the shared endpoint for every client.
+        if (/rate limit/i.test(body.error?.message ?? "")) {
+          state.blockedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS
+        }
         return null
       }
       const result = body.result ?? null
@@ -171,12 +172,42 @@ export function hexToBigInt(hex: string | null | undefined): bigint {
 }
 
 export function intToHex(n: number | bigint): string {
+  if (typeof n === "number" && !Number.isFinite(n)) {
+    throw new RangeError("intToHex requires a finite number")
+  }
   const v = typeof n === "bigint" ? n : BigInt(Math.floor(n))
   return "0x" + v.toString(16)
 }
 
 export function isTxHash(value: string): boolean {
   return /^0x[0-9a-fA-F]{64}$/.test(value)
+}
+
+const MAX_UINT64 = (BigInt(1) << BigInt(64)) - BigInt(1)
+
+/**
+ * Normalize a decimal or 0x-hex block number to canonical 0x-hex.
+ * Returns null for malformed or out-of-range inputs so oversized values never
+ * reach the upstream node or overflow Number conversion.
+ */
+export function normalizeBlockNumberParam(value: string): string | null {
+  if (typeof value !== "string" || value.length === 0) return null
+  let parsed: bigint
+  if (/^0x[0-9a-fA-F]+$/.test(value)) {
+    if (value.length - 2 > 16) return null
+    parsed = BigInt(value)
+  } else if (/^\d+$/.test(value)) {
+    if (value.length > 20) return null
+    parsed = BigInt(value)
+  } else {
+    return null
+  }
+  if (parsed > MAX_UINT64) return null
+  return intToHex(parsed)
+}
+
+export function isValidBlockNumberParam(value: string): boolean {
+  return normalizeBlockNumberParam(value) !== null
 }
 
 export function isAddress(value: string): boolean {

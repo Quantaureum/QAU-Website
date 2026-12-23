@@ -4,6 +4,8 @@ import {
   json,
   pickNetwork,
 } from "@/lib/explorer/api"
+import { guardExplorerRequest } from "@/lib/explorer/rateLimit"
+import { isValidBlockNumberParam } from "@/lib/explorer/rpc"
 
 export const dynamic = "force-dynamic"
 
@@ -12,10 +14,13 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ number: string }> }
 ) {
+  const denied = guardExplorerRequest(req)
+  if (denied) return denied
+
   const { searchParams } = new URL(req.url)
   const network = pickNetwork(searchParams)
   const { number } = await params
-  if (!/^\d+$/.test(number) && !/^0x[0-9a-fA-F]+$/.test(number)) {
+  if (!isValidBlockNumberParam(number)) {
     return apiError(400, "Invalid block number")
   }
   const block = await getBlockByNumberOrTag(network, number, false)

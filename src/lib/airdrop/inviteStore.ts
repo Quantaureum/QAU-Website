@@ -161,7 +161,8 @@ export async function ensureInviteCode(
   const existing = rowsOf<{ invite_code: string | null }>(
     await sql`
       SELECT invite_code FROM airdrop_registrations
-      WHERE id = ${registrationId} AND sybil_status = 'approved' LIMIT 1
+      WHERE id = ${registrationId} AND status = 'pending'
+        AND sybil_status = 'approved' LIMIT 1
     `
   )[0]
   if (existing?.invite_code) return existing.invite_code
@@ -174,7 +175,8 @@ export async function ensureInviteCode(
         await sql`
           UPDATE airdrop_registrations
           SET invite_code = ${code}, updated_at = CURRENT_TIMESTAMP
-          WHERE id = ${registrationId} AND sybil_status = 'approved' AND invite_code IS NULL
+          WHERE id = ${registrationId} AND status = 'pending'
+            AND sybil_status = 'approved' AND invite_code IS NULL
           RETURNING invite_code
         `
       )
@@ -183,7 +185,8 @@ export async function ensureInviteCode(
       const reread = rowsOf<{ invite_code: string | null }>(
         await sql`
           SELECT invite_code FROM airdrop_registrations
-          WHERE id = ${registrationId} AND sybil_status = 'approved' LIMIT 1
+          WHERE id = ${registrationId} AND status = 'pending'
+            AND sybil_status = 'approved' LIMIT 1
         `
       )[0]
       return reread?.invite_code ?? null
@@ -209,7 +212,8 @@ export async function findApprovedInviterByInviteCode(
   const rows = rowsOf<{ id: number }>(
     await sql`
       SELECT id FROM airdrop_registrations
-      WHERE invite_code = ${code} AND sybil_status = 'approved' LIMIT 1
+      WHERE invite_code = ${code} AND status = 'pending'
+        AND sybil_status = 'approved' LIMIT 1
     `
   )
   return rows.length > 0 ? Number(rows[0].id) : null
@@ -329,6 +333,11 @@ export async function recordInviteApprovalSideEffects(
       UPDATE airdrop_invite_relations
       SET status = 'approved', approved_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
       WHERE invitee_registration_id = ${inviteeRegistrationId} AND status = 'pending'
+        AND EXISTS (
+          SELECT 1 FROM airdrop_registrations r
+          WHERE r.id = airdrop_invite_relations.invitee_registration_id
+            AND r.status = 'pending' AND r.sybil_status = 'approved'
+        )
       RETURNING inviter_registration_id, approved_at
     `
   )
@@ -395,18 +404,28 @@ export async function countBonusEligibleApprovals(
   const rows = cfg.approvalCutoffAt
     ? rowsOf<{ n: number }>(
         await sql`
-          SELECT COUNT(*)::int AS n FROM airdrop_invite_relations
-          WHERE inviter_registration_id = ${inviterRegistrationId}
-            AND status = 'approved'
-            AND approved_at IS NOT NULL
-            AND approved_at <= ${cfg.approvalCutoffAt.toISOString()}::timestamp
+          SELECT COUNT(*)::int AS n FROM airdrop_invite_relations rel
+          WHERE rel.inviter_registration_id = ${inviterRegistrationId}
+            AND rel.status = 'approved'
+            AND rel.approved_at IS NOT NULL
+            AND rel.approved_at <= ${cfg.approvalCutoffAt.toISOString()}::timestamp
+            AND EXISTS (
+              SELECT 1 FROM airdrop_registrations r
+              WHERE r.id = rel.invitee_registration_id
+                AND r.status = 'pending' AND r.sybil_status = 'approved'
+            )
         `
       )
     : rowsOf<{ n: number }>(
         await sql`
-          SELECT COUNT(*)::int AS n FROM airdrop_invite_relations
-          WHERE inviter_registration_id = ${inviterRegistrationId}
-            AND status = 'approved'
+          SELECT COUNT(*)::int AS n FROM airdrop_invite_relations rel
+          WHERE rel.inviter_registration_id = ${inviterRegistrationId}
+            AND rel.status = 'approved'
+            AND EXISTS (
+              SELECT 1 FROM airdrop_registrations r
+              WHERE r.id = rel.invitee_registration_id
+                AND r.status = 'pending' AND r.sybil_status = 'approved'
+            )
         `
       )
   return Number(rows[0]?.n ?? 0)
@@ -1233,8 +1252,13 @@ export async function getInviteSummaryForRegistration(
   }
   const inviteeCount = rowsOf<{ n: number }>(
     await sql`
-      SELECT COUNT(*)::int AS n FROM airdrop_invite_relations
-      WHERE inviter_registration_id = ${registrationId} AND status = 'approved'
+      SELECT COUNT(*)::int AS n FROM airdrop_invite_relations rel
+      WHERE rel.inviter_registration_id = ${registrationId} AND rel.status = 'approved'
+        AND EXISTS (
+          SELECT 1 FROM airdrop_registrations r
+          WHERE r.id = rel.invitee_registration_id
+            AND r.status = 'pending' AND r.sybil_status = 'approved'
+        )
     `
   )
   const bonusRows = rowsOf<{

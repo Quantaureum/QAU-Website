@@ -197,6 +197,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   disposition = gated.disposition
   const hits = gated.hit ? [...scored.hits, gated.hit] : scored.hits
 
+  const finalStatus = rejectByIp ? "rejected" : "pending"
+  // A registration rejected by the per-IP cap must never enter the approved
+  // invite-bonus layer: keep the sybil disposition consistent with the final
+  // registration status so approval-only side effects stay ineligible.
+  const effectiveDisposition = rejectByIp ? "rejected" : disposition
+
   const registration = await createAirdropRegistration({
     userId: uid,
     email: userEmail,
@@ -205,7 +211,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     ipPrefix24: subnet,
     addressPrefix: addrPrefix,
     amount: cfg.amountPerUser,
-    status: rejectByIp ? "rejected" : "pending",
+    status: finalStatus,
     note: rejectByIp
       ? `IP ${ip} has ${sameIp} registrations (cap 2); auto-flagged for manual review`
       : undefined,
@@ -213,9 +219,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     socialStatus: cfg.requireSocial ? "unverified" : "skipped",
     maxSlots: cfg.maxSlots,
     sybilScore: scored.score,
-    sybilStatus: disposition,
+    sybilStatus: effectiveDisposition,
     sybilRules: JSON.stringify(hits),
-    holdSince: disposition === "hold" ? new Date() : null,
+    holdSince: effectiveDisposition === "hold" ? new Date() : null,
   })
 
   if (!registration) {
@@ -255,7 +261,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   {
     await updateAirdropSybilResult(
       uid,
-      disposition,
+      effectiveDisposition,
       scored.score,
       JSON.stringify(hits),
       new Date()
@@ -267,18 +273,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // flow: an unknown/duplicate code just records a machine hint. It is
   // NEVER passed to the sybil scorer — the scoring inputs above were built
   // and evaluated without it, by construction.
-  const invite = await handleInviteCode(
-    body.inviteCode,
-    registration.id,
-    getInviteBonusConfig().enabled
-  )
+  const invite = rejectByIp
+    ? { accepted: false, reason: "none" as const }
+    : await handleInviteCode(
+        body.inviteCode,
+        registration.id,
+        getInviteBonusConfig().enabled
+      )
 
   // Approval hook (plan §6-2): fire on the auto-approval path so the
   // invitee's relation is approved, the inviter's count advances and bonus
   // rounds generate. The invite layer's own failures must never fail a
   // completed registration — log and continue.
   let inviteCode: string | null = null
-  if (disposition === "approved") {
+  if (!rejectByIp && effectiveDisposition === "approved") {
     try {
       const summary = await recordInviteApprovalSideEffects(registration.id)
       inviteCode = summary.inviteCode
@@ -291,16 +299,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     {
       success: true,
       code:
-        disposition === "approved"
+        effectiveDisposition === "approved"
           ? "sybil_approved"
-          : disposition === "hold"
+          : effectiveDisposition === "hold"
             ? "sybil_hold"
             : "sybil_rejected",
       registration,
       amount: cfg.amountPerUser,
-      sybil: { score: scored.score, status: disposition },
+      sybil: { score: scored.score, status: effectiveDisposition },
       invite,
-      ...(disposition === "approved" && inviteCode ? { inviteCode } : {}),
+      ...(effectiveDisposition === "approved" && inviteCode
+        ? { inviteCode }
+        : {}),
     },
     201
   )

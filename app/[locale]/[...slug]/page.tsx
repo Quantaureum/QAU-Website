@@ -148,6 +148,18 @@ export async function generateMetadata(props: {
   // Set locale before next-intl APIs so on-demand renders stay static
   setRequestLocale(locale)
 
+  // Only read markdown for slugs that map to a real content path; otherwise a
+  // crafted catch-all segment could make the metadata path read outside
+  // public/content before the page-level check runs.
+  const validPaths = (await generateStaticParams()) as SlugPageParams[]
+  if (!checkPathValidity(validPaths, params)) {
+    const t = await getTranslations("common")
+    return {
+      title: t("page-not-found"),
+      description: t("page-not-found-description"),
+    }
+  }
+
   try {
     return await getMdMetadata({
       locale,

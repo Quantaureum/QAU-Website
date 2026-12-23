@@ -8,6 +8,7 @@ import {
   pickNetwork,
 } from "@/lib/explorer/api"
 import { guardExplorerRequest } from "@/lib/explorer/rateLimit"
+import { isValidBlockNumberParam } from "@/lib/explorer/rpc"
 
 export const dynamic = "force-dynamic"
 
@@ -25,7 +26,7 @@ export async function GET(
   const { searchParams } = new URL(req.url)
   const network = pickNetwork(searchParams)
   const { number } = await params
-  if (!/^\d+$/.test(number) && !/^0x[0-9a-fA-F]+$/.test(number)) {
+  if (!isValidBlockNumberParam(number)) {
     return apiError(400, "Invalid block number")
   }
   // Bounded page size caps both the response and the per-request upstream

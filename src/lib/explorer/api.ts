@@ -27,6 +27,7 @@ import {
   intToHex,
   isAddress,
   isTxHash,
+  normalizeBlockNumberParam,
   type QauBlock,
   type QauTx,
   type RpcNetwork,
@@ -313,13 +314,22 @@ export async function getBlockByNumberOrTag(
     const b = await fetchBlock(network, tagOrNum, full)
     return b ? toBlockDto(b) : null
   }
-  const n = /^\d+$/.test(tagOrNum) ? intToHex(parseInt(tagOrNum, 10)) : tagOrNum
+  if (isTxHash(tagOrNum)) {
+    const b = await fetchBlockByHash(network, tagOrNum, full)
+    return b ? toBlockDto(b) : null
+  }
+  const n = normalizeBlockNumberParam(tagOrNum)
+  if (!n) return null
   const b = await fetchBlock(network, n, full)
   return b ? toBlockDto(b) : null
 }
 
-/** Upper bound on transactions served per block-transactions request. */
-export const MAX_BLOCK_TXS_PER_REQUEST = 100
+/**
+ * Upper bound on transactions served per block-transactions request. Kept
+ * below the shared upstream pending cap so one request cannot exhaust the
+ * whole RPC queue by itself.
+ */
+export const MAX_BLOCK_TXS_PER_REQUEST = 50
 
 export interface BlockTxsPage {
   txs: TxDto[]
@@ -341,18 +351,46 @@ export async function getBlockTxsPaged(
   limit: number,
   offset: number
 ): Promise<BlockTxsPage> {
-  const asTag = /^\d+$/.test(tagOrNum)
-    ? intToHex(parseInt(tagOrNum, 10))
-    : tagOrNum
+  const boundedLimit = Math.min(
+    Math.max(0, Math.floor(limit)),
+    MAX_BLOCK_TXS_PER_REQUEST
+  )
+  const boundedOffset = Math.max(0, Math.floor(offset))
+  const asTag = /^(latest|earliest|pending)$/.test(tagOrNum)
+    ? tagOrNum
+    : normalizeBlockNumberParam(tagOrNum)
+  if (!asTag) {
+    return {
+      txs: [],
+      total: 0,
+      limit: boundedLimit,
+      offset: boundedOffset,
+      hasMore: false,
+    }
+  }
   const b = await fetchBlock(network, asTag, true)
-  if (!b) return { txs: [], total: 0, limit, offset, hasMore: false }
+  if (!b) {
+    return {
+      txs: [],
+      total: 0,
+      limit: boundedLimit,
+      offset: boundedOffset,
+      hasMore: false,
+    }
+  }
   const all = (b.transactions as QauTx[]) ?? []
   const total = all.length
-  const slice = all.slice(offset, offset + limit)
+  const slice = all.slice(boundedOffset, boundedOffset + boundedLimit)
   const txs = await Promise.all(
     slice.map((t) => toTxDto(network, t, b.timestamp))
   )
-  return { txs, total, limit, offset, hasMore: offset + slice.length < total }
+  return {
+    txs,
+    total,
+    limit: boundedLimit,
+    offset: boundedOffset,
+    hasMore: boundedOffset + slice.length < total,
+  }
 }
 
 export async function getBlockTxs(
