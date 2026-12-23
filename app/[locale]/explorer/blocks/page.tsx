@@ -16,6 +16,7 @@ import { getMetadata } from "@/lib/utils/metadata"
 import { Link } from "@/i18n/navigation"
 import { getRecentBlocks } from "@/lib/explorer/api"
 import { QAU_MAINNET } from "@/lib/explorer/config"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 
 export const dynamic = "force-dynamic"
 
@@ -30,7 +31,13 @@ export default async function BlocksPage(props: {
 
   const page = Math.max(1, Number(pageParam ?? 1) || 1)
   const limit = Math.min(50, Math.max(10, Number(limitParam ?? 25) || 25))
-  const result = await getRecentBlocks("mainnet", limit, page)
+  // A render fans out to ~limit+2 upstream RPC calls — charge them to the
+  // shared per-IP explorer budget (the same one the API routes use) and
+  // render the empty state without upstream work when the budget is spent.
+  const limited = await explorerPageRateLimited(limit + 2)
+  const result = limited
+    ? { blocks: [], totalBlocks: 0, page, limit, totalPages: 0 }
+    : await getRecentBlocks("mainnet", limit, page)
   const totalPages = result.totalPages
 
   return (

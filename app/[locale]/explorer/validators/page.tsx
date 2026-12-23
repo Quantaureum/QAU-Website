@@ -6,6 +6,7 @@ import { getMetadata } from "@/lib/utils/metadata"
 
 import { Link } from "@/i18n/navigation"
 import { getRecentBlocks } from "@/lib/explorer/api"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 
 export const dynamic = "force-dynamic"
 
@@ -17,8 +18,14 @@ export default async function ValidatorsPage(props: {
   const t = await getTranslations("page-explorer")
 
   // QPOS validator set is not exposed over the public JSON-RPC; derive the
-  // observable proposer set from recent blocks instead.
-  const recent = await getRecentBlocks("mainnet", 50, 1)
+  // observable proposer set from recent blocks instead. That fan-out costs
+  // ~52 upstream RPC calls (latest + gas + one fetch per block) — charge
+  // them to the shared per-IP explorer budget and render the empty state
+  // without upstream work when the budget is spent.
+  const limited = await explorerPageRateLimited(52)
+  const recent = limited
+    ? { blocks: [], totalBlocks: 0, page: 1, limit: 50, totalPages: 0 }
+    : await getRecentBlocks("mainnet", 50, 1)
   const proposers = new Map<string, number>()
   for (const b of recent.blocks) {
     proposers.set(b.miner, (proposers.get(b.miner) ?? 0) + 1)

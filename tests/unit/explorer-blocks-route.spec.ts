@@ -95,3 +95,28 @@ test("rate limits the blocks fan-out and stops upstream work once denied", async
   }
   expect(calls.length).toBe(callsAtDenial)
 })
+
+test("charges the per-IP budget by the requested fan-out size", async () => {
+  const calls = mockChain(100)
+
+  // limit=50 costs ~52 upstream-call units: two fit in the window, the
+  // third is denied instead of monopolizing the shared RPC queue.
+  const first = await GET(new Request("http://x/api/explorer/blocks?limit=50"))
+  const second = await GET(new Request("http://x/api/explorer/blocks?limit=50"))
+  expect(first.status).toBe(200)
+  expect(second.status).toBe(200)
+  const third = await GET(new Request("http://x/api/explorer/blocks?limit=50"))
+  expect(third.status).toBe(429)
+
+  // A light request (limit=10 → ~12 units) still fits the remaining budget.
+  const light = await GET(new Request("http://x/api/explorer/blocks"))
+  expect(light.status).toBe(200)
+  const body = (await light.json()) as { blocks: unknown[] }
+  expect(body.blocks).toHaveLength(10)
+
+  // …and once the window is spent the route stops fanning out entirely.
+  const callsBefore = calls.length
+  const next = await GET(new Request("http://x/api/explorer/blocks"))
+  expect(next.status).toBe(429)
+  expect(calls.length).toBe(callsBefore)
+})

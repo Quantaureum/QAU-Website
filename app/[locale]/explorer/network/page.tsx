@@ -8,6 +8,7 @@ import { getMetadata } from "@/lib/utils/metadata"
 
 import { Link } from "@/i18n/navigation"
 import { getNetworkInfo } from "@/lib/explorer/api"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 
 export const dynamic = "force-dynamic"
 
@@ -17,6 +18,28 @@ export default async function NetworkPage(props: {
   const { locale } = await props.params
   setRequestLocale(locale)
   const t = await getTranslations("page-explorer")
+
+  // getNetworkInfo costs 3 upstream RPC calls — charge them to the shared
+  // per-IP explorer budget and skip the upstream work when it is spent.
+  const limited = await explorerPageRateLimited(3)
+  if (limited) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-page py-page-2x">
+        <nav className="mb-6 text-sm text-body-medium">
+          <Link href="/explorer/" className="hover:underline">
+            {t("page-explorer-breadcrumb-explorer")}
+          </Link>{" "}
+          / {t("page-explorer-network")}
+        </nav>
+        <h1 className="mb-2 text-4xl font-bold tracking-tight">
+          {t("page-explorer-network-title")}
+        </h1>
+        <p className="rounded-xl border border-border p-6 text-body-medium">
+          {t("page-explorer-rate-limited")}
+        </p>
+      </main>
+    )
+  }
 
   const info = await getNetworkInfo("mainnet")
 

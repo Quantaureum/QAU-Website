@@ -5,12 +5,26 @@
  * than one instance the effective budget multiplies per replica, which is
  * acceptable for a public read-only API (the underlying indexer also paces
  * itself: SCAN_INTERVAL_MS + MAX_SCAN_PER_TICK in src/lib/explorer/indexer.ts).
+ *
+ * The budget is charged in upstream-call units, not requests: callers pass a
+ * weight equal to the number of upstream JSON-RPC calls the request triggers
+ * (a blocks?limit=50 render fans out to ~52 calls, a single-call endpoint
+ * costs 1). Weighted charging keeps one client's fan-out requests from
+ * monopolizing the shared serialized RPC queue in src/lib/explorer/rpc.ts
+ * (200 ms pacing → ~300 calls/min process-wide) while staying inside a
+ * request-count limit.
  */
 
-import { trustedClientIp } from "@/lib/security/clientIp"
+import { type HeaderView, trustedClientIp } from "@/lib/security/clientIp"
 
 const WINDOW_MS = 60_000
-const MAX_REQUESTS = 60
+/**
+ * Upstream-call units one client may trigger per window. Calibrated against
+ * the ~300 calls/min process-wide drain of the shared RPC queue: a single
+ * client is capped well below the global budget, and light single-call
+ * requests keep a generous per-minute allowance.
+ */
+export const MAX_UNITS_PER_WINDOW = 120
 /** Upper bound on tracked clients so an anonymous flood cannot grow memory. */
 export const MAX_TRACKED_CLIENTS = 10_000
 
@@ -53,12 +67,22 @@ function evictOneBucket(protect: string): void {
   }
 }
 
-export function explorerRateLimit(headers: Headers): {
+export function explorerRateLimit(
+  headers: HeaderView,
+  weight = 1
+): {
   allowed: boolean
   retryAfter: number
 } {
   const now = Date.now()
   const client = trustedClientIp(headers)
+  // Charge at least one unit and never more than a whole window's budget, so
+  // an over-budget fan-out stays reachable (once per fresh window) instead of
+  // being permanently impossible for that client.
+  const cost = Math.min(
+    Math.max(1, Math.floor(weight) || 1),
+    MAX_UNITS_PER_WINDOW
+  )
   const entry = buckets.get(client)
 
   if (!entry || now - entry.windowStart >= WINDOW_MS) {
@@ -69,14 +93,12 @@ export function explorerRateLimit(headers: Headers): {
         if (now - stale.windowStart >= WINDOW_MS) buckets.delete(key)
       }
     }
-    touch(client, { count: 1, windowStart: now })
+    touch(client, { count: cost, windowStart: now })
     while (buckets.size > MAX_TRACKED_CLIENTS) evictOneBucket(client)
     return { allowed: true, retryAfter: 0 }
   }
 
-  entry.count++
-  touch(client, entry)
-  if (entry.count > MAX_REQUESTS) {
+  if (entry.count + cost > MAX_UNITS_PER_WINDOW) {
     return {
       allowed: false,
       retryAfter: Math.max(
@@ -85,12 +107,21 @@ export function explorerRateLimit(headers: Headers): {
       ),
     }
   }
+
+  entry.count += cost
+  touch(client, entry)
   return { allowed: true, retryAfter: 0 }
 }
 
-/** Convenience guard: returns a 429 Response when the caller is over budget. */
-export function guardExplorerRequest(req: Request): Response | null {
-  const verdict = explorerRateLimit(req.headers)
+/**
+ * Convenience guard: returns a 429 Response when the caller is over budget.
+ * `weight` is the request's upstream-call cost (see explorerRateLimit).
+ */
+export function guardExplorerRequest(
+  req: Request,
+  weight = 1
+): Response | null {
+  const verdict = explorerRateLimit(req.headers, weight)
   if (verdict.allowed) return null
   return Response.json(
     { error: "rate_limited" },

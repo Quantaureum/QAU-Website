@@ -17,21 +17,23 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ number: string }> }
 ) {
-  // Each request fans out to upstream RPC (one block fetch plus per-tx
-  // receipt lookups) — keep an unauthenticated client from forcing it in a
-  // loop, like the other fanout endpoints.
-  const denied = guardExplorerRequest(req)
-  if (denied) return denied
-
   const { searchParams } = new URL(req.url)
   const network = pickNetwork(searchParams)
+  // Bounded page size caps both the response and the per-request upstream
+  // receipt fan-out (see getBlockTxsPaged).
+  const limit = clampLimit(searchParams, 25, MAX_BLOCK_TXS_PER_REQUEST)
+
+  // Each request fans out to upstream RPC (one block fetch plus per-tx
+  // receipt lookups) — keep an unauthenticated client from forcing it in a
+  // loop, charging the budget by that fan-out size (1 + limit upstream
+  // calls).
+  const denied = guardExplorerRequest(req, 1 + limit)
+  if (denied) return denied
+
   const { number } = await params
   if (!isValidBlockNumberParam(number)) {
     return apiError(400, "Invalid block number")
   }
-  // Bounded page size caps both the response and the per-request upstream
-  // receipt fan-out (see getBlockTxsPaged).
-  const limit = clampLimit(searchParams, 25, MAX_BLOCK_TXS_PER_REQUEST)
   const offset = clampOffset(searchParams)
   const page = await getBlockTxsPaged(network, number, limit, offset)
   return json(page)

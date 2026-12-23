@@ -15,6 +15,7 @@ import { getMetadata } from "@/lib/utils/metadata"
 
 import { Link } from "@/i18n/navigation"
 import { getTxDetail } from "@/lib/explorer/api"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 import { isTxHash } from "@/lib/explorer/rpc"
 
 export const dynamic = "force-dynamic"
@@ -25,6 +26,29 @@ export default async function TxPage(props: {
   const { locale, hash } = await props.params
   setRequestLocale(locale)
   const t = await getTranslations("page-explorer")
+  // getTxDetail costs up to 3 upstream RPC calls — charge them to the shared
+  // per-IP explorer budget; render a retry notice instead of a misleading
+  // 404 when that budget is spent.
+  const limited = await explorerPageRateLimited(3)
+  if (limited) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-page py-page-2x">
+        <nav className="mb-6 text-sm text-body-medium">
+          <Link href="/explorer/" className="hover:underline">
+            {t("page-explorer-breadcrumb-explorer")}
+          </Link>{" "}
+          /{" "}
+          <Link href="/explorer/transactions/" className="hover:underline">
+            {t("page-explorer-breadcrumb-transactions")}
+          </Link>{" "}
+          / <span className="font-mono">{hash.slice(0, 14)}…</span>
+        </nav>
+        <p className="rounded-xl border border-border p-6 text-body-medium">
+          {t("page-explorer-rate-limited")}
+        </p>
+      </main>
+    )
+  }
   if (!isTxHash(hash)) notFound()
 
   const tx = await getTxDetail("mainnet", hash)

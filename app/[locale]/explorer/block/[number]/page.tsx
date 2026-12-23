@@ -17,6 +17,7 @@ import { getMetadata } from "@/lib/utils/metadata"
 
 import { Link } from "@/i18n/navigation"
 import { getBlockByNumberOrTag, getBlockTxs } from "@/lib/explorer/api"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 
 export const dynamic = "force-dynamic"
 
@@ -26,6 +27,29 @@ export default async function BlockDetailPage(props: {
   const { locale, number } = await props.params
   setRequestLocale(locale)
   const t = await getTranslations("page-explorer")
+
+  // The render fans out to ~52 upstream RPC calls (block + tx receipts) —
+  // charge them to the shared per-IP explorer budget; render a retry notice
+  // instead of a misleading 404 when that budget is spent.
+  const limited = await explorerPageRateLimited(52)
+  if (limited) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-page py-page-2x">
+        <nav className="mb-6 text-sm text-body-medium">
+          <Link href="/explorer/" className="hover:underline">
+            {t("page-explorer-breadcrumb-explorer")}
+          </Link>{" "}
+          /{" "}
+          <Link href="/explorer/blocks/" className="hover:underline">
+            {t("page-explorer-breadcrumb-blocks")}
+          </Link>
+        </nav>
+        <p className="rounded-xl border border-border p-6 text-body-medium">
+          {t("page-explorer-rate-limited")}
+        </p>
+      </main>
+    )
+  }
 
   if (!/^\d+$/.test(number) && !/^0x[0-9a-fA-F]+$/.test(number)) notFound()
   const block = await getBlockByNumberOrTag("mainnet", number, false)

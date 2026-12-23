@@ -5,9 +5,10 @@ export const dynamic = "force-dynamic"
 
 // GET /api/explorer/stats?network=mainnet|testnet
 export async function GET(req: Request) {
-  // getStats awaits syncIndex (upstream RPC scanning) — rate-limit it like
-  // the other fanout endpoints.
-  const denied = guardExplorerRequest(req)
+  // getStats awaits syncIndex (indexer-paced) and issues 3 direct upstream
+  // RPC calls (head block, gas price, peers) — rate-limit it like the other
+  // fanout endpoints, charging those 3 units.
+  const denied = guardExplorerRequest(req, 3)
   if (denied) return denied
 
   const { searchParams } = new URL(req.url)

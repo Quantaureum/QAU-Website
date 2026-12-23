@@ -5,6 +5,7 @@ import type { PageParams } from "@/lib/types"
 import { getMetadata } from "@/lib/utils/metadata"
 
 import { Link } from "@/i18n/navigation"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 import { hexToInt } from "@/lib/explorer/rpc"
 import { fetchBlock } from "@/lib/explorer/rpc"
 
@@ -17,6 +18,28 @@ export default async function QposPage(props: { params: Promise<PageParams> }) {
   const { locale } = await props.params
   setRequestLocale(locale)
   const t = await getTranslations("page-explorer")
+
+  // Single upstream RPC call — still charged to the shared per-IP explorer
+  // budget; skip the upstream work when it is spent.
+  const limited = await explorerPageRateLimited(1)
+  if (limited) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-page py-page-2x">
+        <nav className="mb-6 text-sm text-body-medium">
+          <Link href="/explorer/" className="hover:underline">
+            {t("page-explorer-breadcrumb-explorer")}
+          </Link>{" "}
+          / {t("page-explorer-qpos")}
+        </nav>
+        <h1 className="mb-2 text-4xl font-bold tracking-tight">
+          {t("page-explorer-qpos-title")}
+        </h1>
+        <p className="rounded-xl border border-border p-6 text-body-medium">
+          {t("page-explorer-rate-limited")}
+        </p>
+      </main>
+    )
+  }
 
   // QPOS consensus status is not exposed over public JSON-RPC; present the
   // parameters plus live head derived from the latest block.

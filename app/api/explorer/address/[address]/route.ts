@@ -8,7 +8,9 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ address: string }> }
 ) {
-  const denied = guardExplorerRequest(req)
+  // getAddressInfo costs 3 upstream calls (balance + nonce + code) — charge
+  // that fan-out size to the per-IP budget.
+  const denied = guardExplorerRequest(req, 3)
   if (denied) return denied
 
   const { searchParams } = new URL(req.url)

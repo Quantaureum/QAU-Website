@@ -39,11 +39,21 @@ function normalize(candidate: string): string | null {
 }
 
 /**
+ * Minimal header view needed for client-IP derivation. Structural on purpose
+ * so both a route-handler `Request#headers` (Headers) and the RSC
+ * `ReadonlyHeaders` returned by `next/headers` can be passed without
+ * conversion.
+ */
+export interface HeaderView {
+  get(name: string): string | null
+}
+
+/**
  * Best-effort client IP from proxy-appended headers, or `"unknown"` when no
  * trustworthy value is present. `"unknown"` is fail-soft on purpose: callers
  * treat it as a shared bucket and must not use it to attribute abuse.
  */
-export function trustedClientIp(headers: Headers): string {
+export function trustedClientIp(headers: HeaderView): string {
   const xff = headers.get("x-forwarded-for")
   if (xff) {
     // Rightmost valid entry: the one appended by the trusted proxy.

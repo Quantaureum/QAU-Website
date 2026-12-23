@@ -8,7 +8,9 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ hash: string }> }
 ) {
-  const denied = guardExplorerRequest(req)
+  // getTxDetail costs up to 3 upstream calls (tx + receipt + block
+  // timestamp) — charge that fan-out size to the per-IP budget.
+  const denied = guardExplorerRequest(req, 3)
   if (denied) return denied
 
   const { searchParams } = new URL(req.url)

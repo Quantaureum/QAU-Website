@@ -35,6 +35,7 @@ import {
   normalizeQueryForRoute,
   QAU_MAINNET,
 } from "@/lib/explorer/config"
+import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
 import explorerHeroImg from "@/public/images/heroes/explorer-hero.png"
 
 export const dynamic = "force-dynamic"
@@ -82,6 +83,47 @@ export default async function ExplorerPage(props: {
     }
     // Query present but not a recognizable address/tx/block shape.
     searchNoMatch = true
+  }
+
+  // The dashboard render fans out to ~39 upstream RPC calls (stats + 10
+  // blocks + 8 transaction details) — charge them to the shared per-IP
+  // explorer budget and render a retry notice without upstream work when it
+  // is spent. The ?q= redirect above stays usable while limited.
+  const limited = await explorerPageRateLimited(39)
+  if (limited) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-page py-page-2x">
+        <header className="mb-10 max-w-3xl">
+          <p className="mb-3 font-mono text-sm tracking-[0.2em] text-body-medium uppercase">
+            {QAU_MAINNET.name} · Chain ID {QAU_MAINNET.chainId}
+          </p>
+          <h1 className="mb-5 text-5xl font-bold tracking-tight">
+            QAU Explorer
+          </h1>
+        </header>
+        <form className="mb-10 flex max-w-3xl gap-3" method="get" action=".">
+          <label className="sr-only" htmlFor="explorer-query">
+            Search
+          </label>
+          <input
+            id="explorer-query"
+            name="q"
+            defaultValue={query}
+            placeholder={t("page-explorer-search-placeholder")}
+            className="min-h-12 min-w-0 flex-1 rounded-md border border-border bg-background px-4 font-mono text-sm"
+          />
+          <button
+            type="submit"
+            className="text-primary-foreground min-h-12 rounded-md bg-primary px-6 font-semibold"
+          >
+            {t("page-explorer-search")}
+          </button>
+        </form>
+        <p className="rounded-xl border border-border p-6 text-body-medium">
+          {t("page-explorer-rate-limited")}
+        </p>
+      </main>
+    )
   }
 
   // Kick the indexer so stats/list pages fill progressively
