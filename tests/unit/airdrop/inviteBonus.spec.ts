@@ -300,6 +300,24 @@ test.describe("assertion 8: track-A thresholds (S1≥3, S7≥3 whitelist-exempt,
     expect(CLUSTER_SCAN_THRESHOLDS.sameEmailDomain).toBe(3)
   })
 
+  test("S7 exempts GitHub's shared noreply domain (shared-by-design)", async () => {
+    // GitHub OAuth users without a public email all share this domain, so it
+    // carries no sybil signal (same exemption as the registration scorer).
+    const members = [1, 2, 3, 4].map((i) =>
+      member({ registrationId: i, emailDomain: "users.noreply.github.com" })
+    )
+    const hits = await scanClusterTrackA(members, scanDeps(false))
+    expect(hits.find((h) => h.rule === "S7")).toBeUndefined()
+    const mixedCase = [1, 2, 3].map((i) =>
+      member({ registrationId: i, emailDomain: "Users.Noreply.GitHub.Com" })
+    )
+    expect(
+      (await scanClusterTrackA(mixedCase, scanDeps(false))).find(
+        (h) => h.rule === "S7"
+      )
+    ).toBeUndefined()
+  })
+
   test("S9 fires at ≥2 same-prefix ONLY with transfer corroboration (corroborated)", async () => {
     const members = [
       member({ registrationId: 1, addressPrefix: "aaaa" }),

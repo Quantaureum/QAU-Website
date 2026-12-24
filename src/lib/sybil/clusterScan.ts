@@ -30,7 +30,7 @@
  * downstream main payouts are unaffected, plan §3.1 N2).
  */
 
-import { isCommonEmailDomainName } from "./signals"
+import { isCommonEmailDomainName, isSharedByDesignEmailDomain } from "./signals"
 
 /** Pinned thresholds (protection v2 S1/S9 + review-pinned S7), mirrored in tests. */
 export const CLUSTER_SCAN_THRESHOLDS = {
@@ -123,7 +123,11 @@ export async function scanClusterTrackA(
   for (const [domain, count] of groupCounts(
     members.map((m) => m.emailDomain)
   )) {
-    if (domain && !isCommonEmailDomainName(domain)) {
+    if (
+      domain &&
+      !isCommonEmailDomainName(domain) &&
+      !isSharedByDesignEmailDomain(domain)
+    ) {
       if (count >= CLUSTER_SCAN_THRESHOLDS.sameEmailDomain) {
         hits.push({ rule: "S7", key: domain, count })
       }
