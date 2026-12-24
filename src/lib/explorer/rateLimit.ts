@@ -99,6 +99,11 @@ export function explorerRateLimit(
   }
 
   if (entry.count + cost > MAX_UNITS_PER_WINDOW) {
+    // Rejections still refresh recency: a denied client that keeps retrying
+    // must not drift to the LRU tail, or eviction pressure (>=
+    // MAX_TRACKED_CLIENTS tracked clients) would drop its bucket and reset
+    // its already-spent budget.
+    touch(client, entry)
     return {
       allowed: false,
       retryAfter: Math.max(

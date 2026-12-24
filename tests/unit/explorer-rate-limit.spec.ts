@@ -159,4 +159,37 @@ test.describe("explorer rate limit", () => {
     expect(verdict.allowed).toBe(false)
     expect(verdict.retryAfter).toBeGreaterThan(0)
   })
+
+  test("a rejected client that keeps retrying keeps its bucket under eviction pressure", () => {
+    const target = headersForIp("203.0.113.7")
+    // Exhaust the window; the final request is rejected.
+    for (let i = 0; i < MAX_UNITS_PER_WINDOW; i++) {
+      expect(explorerRateLimit(target).allowed).toBe(true)
+    }
+    expect(explorerRateLimit(target).allowed).toBe(false)
+
+    // Flood with more unique client IPs than the tracking bound, in chunks.
+    // Each flood client makes two requests so no single-hit buckets exist and
+    // eviction falls through to strict LRU. Between chunks the denied client
+    // retries (still rejected) — those rejections must refresh its bucket's
+    // recency, or strict LRU would evict it and reset its spent budget.
+    const chunkSize = (MAX_TRACKED_CLIENTS + 50) / 10
+    for (let chunk = 0; chunk < 10; chunk++) {
+      expect(explorerRateLimit(target).allowed).toBe(false)
+      for (let i = 0; i < chunkSize; i++) {
+        const n = chunk * chunkSize + i
+        const second = Math.floor(n / 256) % 256
+        const fourth = n % 256
+        const flood = headersForIp(`198.51.${second}.${fourth}`)
+        explorerRateLimit(flood)
+        explorerRateLimit(flood)
+      }
+    }
+
+    // The rejected client's bucket survived the flood: its spent budget was
+    // not reset, so it is still denied for the rest of its window.
+    const verdict = explorerRateLimit(target)
+    expect(verdict.allowed).toBe(false)
+    expect(verdict.retryAfter).toBeGreaterThan(0)
+  })
 })
