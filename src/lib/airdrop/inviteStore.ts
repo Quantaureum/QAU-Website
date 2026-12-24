@@ -555,6 +555,11 @@ export type RevokeOutcome = "revoked" | "not_found" | "not_pending"
  * Operator revocation (plan §3.1: revocable until payout, no clawback after). Only a
  * pending record can be revoked; paid stays paid, void stays void. The
  * (inviter, round) unique constraint blocks any re-creation afterwards.
+ *
+ * A record already claimed into a generated batch (batch_ref set) cannot be
+ * revoked: its CSV may already be with the distributor, so revoking it would
+ * leave the record paid on chain while unpaid in the ledger. It reports
+ * "not_pending" like any other terminal record.
  */
 export async function revokeBonusRecord(
   bonusId: number,
@@ -566,6 +571,7 @@ export async function revokeBonusRecord(
       UPDATE airdrop_invite_bonuses
       SET revoked = TRUE, void_reason = ${"revoke: " + reason}, updated_at = CURRENT_TIMESTAMP
       WHERE id = ${bonusId} AND status = 'pending' AND revoked = FALSE
+        AND batch_ref IS NULL
       RETURNING id
     `
   )

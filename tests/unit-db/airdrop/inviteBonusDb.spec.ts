@@ -485,6 +485,36 @@ test.describe("assertion 13/10/12: revoke, pool breaker, batch stamping", () => 
     await sweepPending(paidInviter)
   })
 
+  test("revoking a record claimed into a generated batch is refused", async () => {
+    skipIfNoDb()
+    const inviter = await seedRegistration("batch-revoke-inv", {
+      sybilStatus: "approved",
+    })
+    await approveInvitees(inviter, 3, "batch-revoke-e")
+    const rows = await bonusRowsOf(inviter)
+    expect(rows).toHaveLength(1)
+    const bonusId = Number(rows[0].id)
+
+    // Simulate a generated batch: the row is claimed (batch_ref set) while
+    // still pending payout on chain.
+    await sql`
+      UPDATE airdrop_invite_bonuses SET batch_ref = 'INVITE_BONUS-drill'
+      WHERE id = ${bonusId}
+    `
+    expect(await revokeBonusRecord(bonusId, "too late to revoke")).toBe(
+      "not_pending"
+    )
+    const after = await bonusRowsOf(inviter)
+    expect(after[0].revoked).toBe(false)
+    expect(after[0].batch_ref).toBe("INVITE_BONUS-drill")
+
+    // Hygiene: release the claim and revoke the drill row.
+    await sql`
+      UPDATE airdrop_invite_bonuses SET batch_ref = NULL WHERE id = ${bonusId}
+    `
+    await sweepPending(inviter)
+  })
+
   test("pool below the batch total refuses the whole batch with no stamps", async () => {
     skipIfNoDb()
     const inviter = await seedRegistration("pool-inv", {
