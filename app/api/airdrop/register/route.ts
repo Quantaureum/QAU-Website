@@ -22,10 +22,7 @@ import {
 } from "@/lib/airdrop/airdropConfig"
 import { resolveAuthUser } from "@/lib/airdrop/authSession"
 import {
-  countAirdropByAddressPrefix,
-  countAirdropByEmailDomain,
-  countAirdropByPrefix24,
-  createAirdropRegistration,
+  createAirdropRegistrationGuarded,
   findAirdropByAddress,
   findAirdropByUserId,
   findAirdropByXHandle,
@@ -37,7 +34,7 @@ import {
   findApprovedInviterByInviteCode,
   recordInviteApprovalSideEffects,
 } from "@/lib/airdrop/inviteStore"
-import { countAirdropByIp as countIpActivity } from "@/lib/airdrop/ipGuard"
+import { IP_GUARD_CONFIG } from "@/lib/airdrop/ipGuard"
 import { verifyTurnstile } from "@/lib/airdrop/turnstile"
 import { trustedClientIp } from "@/lib/security/clientIp"
 import {
@@ -136,24 +133,73 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     )
   }
 
-  // L3: same-IP cap
-  const sameIp = await countIpActivity(ip)
-  const rejectByIp = sameIp >= 2
-
-  // L6-v2: cluster signals (synchronous, DB aggregates)
+  // L3/L6-v2: the per-IP cap and the cluster signal counts are read inside
+  // the advisory-locked registration transaction (audit run-05), so
+  // concurrent registrations observe each other's inserts instead of all
+  // scoring against the same pre-insert snapshot.
   const subnet = ip.includes(".")
     ? ip.split(".").slice(0, 3).join(".") + ".0/24"
     : ""
-  const sameSubnet = await countAirdropByPrefix24(subnet)
   const emailDomain = userEmail.split("@")[1] || ""
   // A shared GitHub-issued noreply domain is not a sybil signal (every GitHub
   // signup shares it) — skip the DB count so the email-domain-batch rule
   // cannot false-positive GitHub registrations.
-  const sameEmailDomain = isSharedByDesignEmailDomain(emailDomain)
-    ? 0
-    : await countAirdropByEmailDomain(emailDomain)
+  const countedEmailDomain = isSharedByDesignEmailDomain(emailDomain)
+    ? ""
+    : emailDomain
   const addrPrefix = walletAddress.toLowerCase().slice(2, 6) // first 4 hex chars
-  const sameAddrPrefix = await countAirdropByAddressPrefix(addrPrefix)
+
+  const created = await createAirdropRegistrationGuarded({
+    userId: uid,
+    email: userEmail,
+    walletAddress,
+    ipAddress: ip,
+    ipPrefix24: subnet,
+    addressPrefix: addrPrefix,
+    emailDomain: countedEmailDomain,
+    amount: cfg.amountPerUser,
+    xHandle,
+    socialStatus: cfg.requireSocial ? "unverified" : "skipped",
+    maxSlots: cfg.maxSlots,
+    maxPerIp: IP_GUARD_CONFIG.airdropMaxPerIp,
+  })
+
+  if (!created) {
+    const raced = await findAirdropByUserId(uid)
+    if (raced)
+      return jsonResponse(
+        {
+          success: true,
+          code: "already_registered",
+          registration: raced,
+          alreadyRegistered: true,
+        },
+        200
+      )
+    // The insert is skipped when a unique constraint is hit: an address or a
+    // handle can already be claimed by another registration.
+    const addrConflict = await findAirdropByAddress(walletAddress)
+    if (addrConflict)
+      return jsonResponse({ success: false, code: "wallet_taken" }, 409)
+    if (xHandle) {
+      const handleConflict = await findAirdropByXHandle(xHandle)
+      if (handleConflict)
+        return jsonResponse({ success: false, code: "x_handle_taken" }, 409)
+    }
+    return jsonResponse(
+      {
+        success: false,
+        code: "slots_full",
+        maxSlots: cfg.maxSlots,
+        budgetQau: cfg.budgetQau,
+      },
+      403
+    )
+  }
+
+  const registration = created.registration
+  const { sameSubnet, sameEmailDomain, sameAddrPrefix } = created.signals
+  const rejectByIp = created.rejectedByIp
 
   // L6-v2: score inputs are collected server-side only. Client-asserted
   // profile metrics (previously body.xUserMetrics) are never used for
@@ -197,76 +243,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   disposition = gated.disposition
   const hits = gated.hit ? [...scored.hits, gated.hit] : scored.hits
 
-  const finalStatus = rejectByIp ? "rejected" : "pending"
   // A registration rejected by the per-IP cap must never enter the approved
   // invite-bonus layer: keep the sybil disposition consistent with the final
   // registration status so approval-only side effects stay ineligible.
   const effectiveDisposition = rejectByIp ? "rejected" : disposition
 
-  const registration = await createAirdropRegistration({
-    userId: uid,
-    email: userEmail,
-    walletAddress,
-    ipAddress: ip,
-    ipPrefix24: subnet,
-    addressPrefix: addrPrefix,
-    amount: cfg.amountPerUser,
-    status: finalStatus,
-    note: rejectByIp
-      ? `IP ${ip} has ${sameIp} registrations (cap 2); auto-flagged for manual review`
-      : undefined,
-    xHandle,
-    socialStatus: cfg.requireSocial ? "unverified" : "skipped",
-    maxSlots: cfg.maxSlots,
-    sybilScore: scored.score,
-    sybilStatus: effectiveDisposition,
-    sybilRules: JSON.stringify(hits),
-    holdSince: effectiveDisposition === "hold" ? new Date() : null,
-  })
-
-  if (!registration) {
-    const raced = await findAirdropByUserId(uid)
-    if (raced)
-      return jsonResponse(
-        {
-          success: true,
-          code: "already_registered",
-          registration: raced,
-          alreadyRegistered: true,
-        },
-        200
-      )
-    // The insert is skipped when a unique constraint is hit: an address or a
-    // handle can already be claimed by another registration.
-    const addrConflict = await findAirdropByAddress(walletAddress)
-    if (addrConflict)
-      return jsonResponse({ success: false, code: "wallet_taken" }, 409)
-    if (xHandle) {
-      const handleConflict = await findAirdropByXHandle(xHandle)
-      if (handleConflict)
-        return jsonResponse({ success: false, code: "x_handle_taken" }, 409)
-    }
-    return jsonResponse(
-      {
-        success: false,
-        code: "slots_full",
-        maxSlots: cfg.maxSlots,
-        budgetQau: cfg.budgetQau,
-      },
-      403
-    )
-  }
-
-  // Persist the refined score (disposition may differ from the insert default)
-  {
-    await updateAirdropSybilResult(
-      uid,
-      effectiveDisposition,
-      scored.score,
-      JSON.stringify(hits),
-      new Date()
-    )
-  }
+  // Persist the refined score. The row was inserted with sybil_status
+  // 'pending' so it cannot enter the payout queue before this lands.
+  await updateAirdropSybilResult(
+    uid,
+    effectiveDisposition,
+    scored.score,
+    JSON.stringify(hits),
+    new Date()
+  )
+  registration.sybil_status = effectiveDisposition
+  registration.sybil_score = scored.score
+  registration.sybil_rules = JSON.stringify(hits)
 
   // ---- B-tier invite ledger (plan §3.1, optional field) -----------------
   // The invite code is existence-checked ONLY and never blocks the main

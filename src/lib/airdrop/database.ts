@@ -386,7 +386,7 @@ export async function countAirdropByAddressPrefix(
   await initAirdropTables()
   const rows = await sql`
     SELECT COUNT(*)::int AS n FROM airdrop_registrations
-    WHERE lower(wallet_address) LIKE ${prefix + "%"}
+    WHERE lower(wallet_address) LIKE ${"0x" + prefix + "%"}
   `
   return (rows as unknown as { n?: number }[])[0]?.n ?? 0
 }
@@ -450,6 +450,103 @@ export async function createAirdropRegistration(data: {
   ])
   const first = (results[1] as unknown as Record<string, unknown>[])[0]
   return first ? mapRow(first) : null
+}
+
+export interface AirdropSignalCounts {
+  sameIp: number
+  sameSubnet: number
+  sameEmailDomain: number
+  sameAddrPrefix: number
+}
+
+export interface GuardedAirdropRegistration {
+  registration: AirdropRegistration
+  signals: AirdropSignalCounts
+  rejectedByIp: boolean
+}
+
+/**
+ * Register a new airdrop row with the anti-sybil counts taken in the SAME
+ * transaction as the insert (audit run-05: TOCTOU on the per-IP cap and the
+ * cluster signals). The advisory lock serializes concurrent registrations, so
+ * every caller observes the counts committed before it, and the per-IP cap is
+ * evaluated by the INSERT itself from that serialized state. The sybil score
+ * is derived from the returned signals and persisted by the caller right
+ * after; the row starts with sybil_status 'pending' so it cannot enter the
+ * payout queue before that score lands.
+ */
+export async function createAirdropRegistrationGuarded(data: {
+  userId: string
+  email: string
+  walletAddress: string
+  ipAddress: string
+  ipPrefix24: string
+  addressPrefix: string
+  /** Empty string skips the email-domain count (shared-by-design domain). */
+  emailDomain: string
+  amount: number
+  xHandle: string | null
+  socialStatus: "skipped" | "unverified"
+  maxSlots: number
+  maxPerIp: number
+}): Promise<GuardedAirdropRegistration | null> {
+  await initAirdropTables()
+  const values = (rows: unknown): number =>
+    Number((rows as unknown as { n?: number }[])[0]?.n ?? 0)
+  const results = await sqlTransaction([
+    (tx) => tx`SELECT pg_advisory_xact_lock(${AIRDROP_SLOT_LOCK_KEY})`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 = ${data.ipPrefix24}`,
+    data.emailDomain
+      ? (tx) =>
+          tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE split_part(email, '@', 2) = ${data.emailDomain}`
+      : (tx) => tx`SELECT 0::int AS n`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE lower(wallet_address) LIKE ${"0x" + data.addressPrefix + "%"}`,
+    (tx) => tx`
+      INSERT INTO airdrop_registrations
+        (user_id, email, wallet_address, ip_address, ip_prefix24, amount, status,
+         x_handle, social_status, sybil_score, sybil_status, sybil_scored_at, sybil_rules,
+         hold_since, note)
+      SELECT
+        ${data.userId}, ${data.email}, ${data.walletAddress.toLowerCase()}, ${data.ipAddress},
+        ${data.ipPrefix24}, ${data.amount},
+        CASE WHEN (
+          SELECT COUNT(*) FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}
+        ) >= ${data.maxPerIp} THEN 'rejected' ELSE 'pending' END,
+        ${data.xHandle ? data.xHandle.toLowerCase() : null}, ${data.socialStatus},
+        0, 'pending',
+        CURRENT_TIMESTAMP, '[]',
+        NULL,
+        CASE WHEN (
+          SELECT COUNT(*) FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}
+        ) >= ${data.maxPerIp}
+          THEN 'IP ' || CAST(${data.ipAddress} AS text) || ' has ' ||
+            (SELECT COUNT(*)::text FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}) ||
+            ' registrations (cap ' || CAST(${data.maxPerIp} AS text) || '); auto-flagged for manual review'
+          ELSE NULL END
+      WHERE (
+        SELECT COUNT(*) FROM airdrop_registrations WHERE status <> 'rejected'
+      ) < ${data.maxSlots}
+      ON CONFLICT DO NOTHING
+      RETURNING id, user_id, email, wallet_address, ip_address, ip_prefix24, amount, status, tx_hash, note, x_handle, social_status, social_checked_at, social_detail, sybil_score, sybil_status, sybil_scored_at, sybil_rules, hold_since, payout_state, payout_nonce, payout_attempts, payout_error, payout_next_attempt_at, created_at, updated_at
+    `,
+  ])
+  const first = (results[5] as unknown as Record<string, unknown>[])[0]
+  if (!first) return null
+  const signals: AirdropSignalCounts = {
+    sameIp: values(results[1]),
+    sameSubnet: values(results[2]),
+    sameEmailDomain: values(results[3]),
+    sameAddrPrefix: values(results[4]),
+  }
+  return {
+    registration: mapRow(first),
+    signals,
+    rejectedByIp: signals.sameIp >= data.maxPerIp,
+  }
 }
 
 export async function updateAirdropSybilResult(
