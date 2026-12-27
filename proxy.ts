@@ -11,6 +11,10 @@ import {
 import { abTestRoutes, ALLOW_DEBUG_OVERRIDES } from "./src/lib/ab-testing/flags"
 import { getActiveExperimentNames } from "./src/lib/ab-testing/matomo-adapter"
 import { DEFAULT_LOCALE, SITE_URL } from "./src/lib/constants"
+import {
+  buildSiteRedirectLocation,
+  canonicalRedirectPath,
+} from "./src/lib/utils/redirect"
 import { getFirstSegment } from "./src/lib/utils/url"
 
 const handleI18nRouting = createMiddleware(routing)
@@ -70,7 +74,7 @@ const DEPRECATED_LOCALES = new Set([
 
 function redirectTo(request: NextRequest, pathname: string, status: number) {
   const url = request.nextUrl.clone()
-  url.pathname = pathname
+  url.pathname = canonicalRedirectPath(pathname)
   // In production behind a reverse proxy the Host is localhost:3000;
   // absolutizeRedirectHost rewrites the Location to SITE_URL so the
   // internal proxy host never leaks to the browser
@@ -87,26 +91,18 @@ function absolutizeRedirectHost(response: NextResponse): NextResponse {
   if (process.env.NODE_ENV !== "production") return response
   const location = response.headers.get("location")
   if (!location) return response
-  try {
-    // Resolve against SITE_URL so both absolute and relative Location values
-    // are handled; relative redirects (what next-intl emits here) otherwise
-    // get resolved to the reverse-proxy host by the edge.
-    const locUrl = new URL(location, SITE_URL)
-    // Rebuild using only pathname/search/hash so no residual port (e.g. :3000)
-    // leaks from the original URL.
-    const absolute = new URL(
-      `${locUrl.pathname}${locUrl.search}${locUrl.hash}`,
-      SITE_URL
-    )
-    const next = new NextResponse(null, {
-      status: response.status,
-      headers: response.headers,
-    })
-    next.headers.set("location", absolute.toString())
-    return next
-  } catch {
-    return response
-  }
+  // Resolve against SITE_URL so both absolute and relative Location values
+  // are handled; relative redirects (what next-intl emits here) otherwise
+  // get resolved to the reverse-proxy host by the edge. The helper collapses
+  // leading slashes and refuses any off-origin result (fail closed).
+  const absolute = buildSiteRedirectLocation(location, SITE_URL)
+  if (!absolute) return response
+  const next = new NextResponse(null, {
+    status: response.status,
+    headers: response.headers,
+  })
+  next.headers.set("location", absolute)
+  return next
 }
 
 export default async function proxy(request: NextRequest) {

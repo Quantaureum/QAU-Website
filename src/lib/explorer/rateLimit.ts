@@ -123,11 +123,11 @@ export function explorerRateLimit(
  * `weight` is the request's upstream-call cost (see explorerRateLimit).
  */
 /**
- * Short-window request burst cap. The per-minute budget allows a single client
- * to enqueue 64+ distinct upstream lookups inside one window, which fills the
- * shared RPC pending map (src/lib/explorer/rpc.ts MAX_PENDING) and returns
- * null for every other visitor. Bounding request *starts* per 5 seconds keeps
- * one client's in-flight set far below that global cap.
+ * Short-window request burst cap. Bounding request *starts* per 5 seconds
+ * limits how many fan-outs one client can launch at once; together with the
+ * global pending map being larger than one client's per-minute upstream budget
+ * (src/lib/explorer/rpc.ts MAX_PENDING), this keeps a single client from
+ * filling the shared queue and nulling other visitors' reads.
  */
 const BURST_WINDOW_MS = 5_000
 const MAX_REQUESTS_PER_BURST = 12

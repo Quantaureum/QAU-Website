@@ -43,8 +43,15 @@ function endpointState(url: string): EndpointState {
 
 const REQUEST_INTERVAL_MS = 200
 const CACHE_TTL_MS = 5_000
-const MAX_PENDING = 64
-const MAX_QUEUE_WAIT_MS = 10_000
+// Kept above the most upstream calls one client can spend in a window
+// (MAX_UNITS_PER_WINDOW = 120 in rateLimit.ts) plus headroom for another
+// visitor's fan-out (up to ~52 calls), so a single within-budget client can
+// never fill the process-wide pending map and null other visitors' reads.
+const MAX_PENDING = 192
+// Must cover a full pending map draining at the request interval
+// (192 * 200 ms = 38.4 s) so an admitted read queued behind a heavy fan-out
+// completes instead of timing out with null.
+const MAX_QUEUE_WAIT_MS = 45_000
 // A rate-limit answer gets a long backoff: probing every minute while the
 // gateway ban is active counts as fresh violations and keeps extending it.
 const RATE_LIMIT_COOLDOWN_MS = 10 * 60 * 1000
