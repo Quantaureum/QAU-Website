@@ -15,7 +15,10 @@ import { getMetadata } from "@/lib/utils/metadata"
 import { Link } from "@/i18n/navigation"
 import { getTxDetail, listTransactions, syncIndex } from "@/lib/explorer/api"
 import { QAU_MAINNET } from "@/lib/explorer/config"
-import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
+import {
+  explorerPageRateLimited,
+  SYNC_INDEX_RATE_COST,
+} from "@/lib/explorer/pageGuard"
 
 export const dynamic = "force-dynamic"
 
@@ -33,7 +36,9 @@ export default async function TransactionsPage(props: {
   // Each listed transaction costs ~3 upstream RPC calls (tx + receipt + block
   // timestamp) — charge that fan-out to the shared per-IP explorer budget and
   // render the empty state without upstream work when the budget is spent.
-  const limited = await explorerPageRateLimited(limit * 3)
+  const limited = await explorerPageRateLimited(
+    limit * 3 + SYNC_INDEX_RATE_COST
+  )
   if (!limited) await syncIndex("mainnet")
   const result = limited ? { txs: [], total: 0 } : listTransactions(limit, page)
   const txs = limited

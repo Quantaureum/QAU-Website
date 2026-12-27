@@ -35,7 +35,10 @@ import {
   normalizeQueryForRoute,
   QAU_MAINNET,
 } from "@/lib/explorer/config"
-import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
+import {
+  explorerPageRateLimited,
+  SYNC_INDEX_RATE_COST,
+} from "@/lib/explorer/pageGuard"
 import explorerHeroImg from "@/public/images/heroes/explorer-hero.png"
 
 export const dynamic = "force-dynamic"
@@ -89,7 +92,7 @@ export default async function ExplorerPage(props: {
   // blocks + 8 transaction details) — charge them to the shared per-IP
   // explorer budget and render a retry notice without upstream work when it
   // is spent. The ?q= redirect above stays usable while limited.
-  const limited = await explorerPageRateLimited(39)
+  const limited = await explorerPageRateLimited(39 + 3 * SYNC_INDEX_RATE_COST)
   if (limited) {
     return (
       <main className="mx-auto w-full max-w-6xl px-page py-page-2x">

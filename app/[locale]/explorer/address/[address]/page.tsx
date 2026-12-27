@@ -22,7 +22,10 @@ import {
   isIndexComplete,
   syncIndex,
 } from "@/lib/explorer/api"
-import { explorerPageRateLimited } from "@/lib/explorer/pageGuard"
+import {
+  explorerPageRateLimited,
+  SYNC_INDEX_RATE_COST,
+} from "@/lib/explorer/pageGuard"
 import { isAddress } from "@/lib/explorer/rpc"
 
 export const dynamic = "force-dynamic"
@@ -38,7 +41,7 @@ export default async function AddressPage(props: {
   // getAddressInfo costs 3 upstream RPC calls — charge them to the shared
   // per-IP explorer budget; render a retry notice instead of a misleading
   // 404 when that budget is spent.
-  const limited = await explorerPageRateLimited(3)
+  const limited = await explorerPageRateLimited(3 + SYNC_INDEX_RATE_COST)
   if (limited) {
     return (
       <main className="mx-auto w-full max-w-6xl px-page py-page-2x">

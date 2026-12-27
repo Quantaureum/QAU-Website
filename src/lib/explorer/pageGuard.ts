@@ -7,9 +7,15 @@
 // so callers render the page's empty/degraded state instead of doing the RPC
 // work when the budget is spent.
 
+import { MAX_SCAN_PER_TICK } from "./indexer"
 import { explorerRateLimit } from "./rateLimit"
 
 import { type HeaderView } from "@/lib/security/clientIp"
+
+// R27-LOW: syncIndex() performs one head fetch plus up to MAX_SCAN_PER_TICK
+// block fetches per call. Charge the same upstream fan-out the API route
+// charges (1 + MAX_SCAN_PER_TICK) so RSC pages cannot bypass the budget.
+export const SYNC_INDEX_RATE_COST = 1 + MAX_SCAN_PER_TICK
 
 /**
  * Charge `weight` upstream-call units (one unit ≈ one upstream JSON-RPC call)
