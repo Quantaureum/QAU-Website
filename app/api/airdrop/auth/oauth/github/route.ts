@@ -14,10 +14,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { SITE_URL } from "@/lib/constants"
 
 import { routing } from "@/i18n/routing"
+import { getClientIP, RateLimiter } from "@/lib/airdrop/securityIndex"
 import {
-  issueOAuthState,
   OAUTH_STATE_COOKIE,
   OAUTH_STATE_COOKIE_PATH,
+  tryIssueOAuthState,
 } from "@/lib/oauth/state"
 
 export function isGithubOAuthConfigured(): boolean {
@@ -39,7 +40,20 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     ? localeParam
     : routing.defaultLocale
 
-  const state = issueOAuthState(locale)
+  const limited = RateLimiter.check(`oauth-state:${getClientIP(req)}`)
+  if (!limited.allowed) {
+    return NextResponse.json(
+      { success: false, code: "rate_limited" },
+      { status: 429 }
+    )
+  }
+  const state = tryIssueOAuthState(locale)
+  if (!state) {
+    return NextResponse.json(
+      { success: false, code: "oauth_state_capacity" },
+      { status: 429 }
+    )
+  }
   const authorize = new URL("https://github.com/login/oauth/authorize")
   authorize.searchParams.set("client_id", process.env.GITHUB_OAUTH_CLIENT_ID!)
   // Base from SITE_URL, not req.url: behind the reverse proxy the internal
