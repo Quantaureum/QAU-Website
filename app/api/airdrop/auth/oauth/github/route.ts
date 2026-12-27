@@ -47,7 +47,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       { status: 429 }
     )
   }
-  const state = tryIssueOAuthState(locale)
+  const state = tryIssueOAuthState(locale, Date.now(), getClientIP(req))
   if (!state) {
     return NextResponse.json(
       { success: false, code: "oauth_state_capacity" },

@@ -25,7 +25,11 @@ export const OAUTH_STATE_COOKIE_PATH = "/api/airdrop/auth/oauth"
 type PendingState = {
   locale: string
   expiresAt: number
+  client?: string
 }
+
+/** Live pending states one client (IP) may hold at once. */
+const MAX_PENDING_PER_CLIENT = 8
 
 /**
  * Server-side copy of the pending states. A state is only accepted when the
@@ -57,12 +61,20 @@ function sweep(now: number) {
  */
 export function tryIssueOAuthState(
   locale: string,
-  now = Date.now()
+  now = Date.now(),
+  client?: string
 ): string | null {
   sweepExpired(now)
   if (pendingStates.size >= MAX_PENDING_STATES) return null
+  if (client) {
+    let held = 0
+    for (const entry of pendingStates.values()) {
+      if (entry.client === client) held++
+    }
+    if (held >= MAX_PENDING_PER_CLIENT) return null
+  }
   const nonce = randomBytes(24).toString("hex")
-  pendingStates.set(nonce, { locale, expiresAt: now + STATE_TTL_MS })
+  pendingStates.set(nonce, { locale, expiresAt: now + STATE_TTL_MS, client })
   return nonce
 }
 

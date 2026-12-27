@@ -122,14 +122,80 @@ export function explorerRateLimit(
  * Convenience guard: returns a 429 Response when the caller is over budget.
  * `weight` is the request's upstream-call cost (see explorerRateLimit).
  */
+/**
+ * Short-window request burst cap. The per-minute budget allows a single client
+ * to enqueue 64+ distinct upstream lookups inside one window, which fills the
+ * shared RPC pending map (src/lib/explorer/rpc.ts MAX_PENDING) and returns
+ * null for every other visitor. Bounding request *starts* per 5 seconds keeps
+ * one client's in-flight set far below that global cap.
+ */
+const BURST_WINDOW_MS = 5_000
+const MAX_REQUESTS_PER_BURST = 12
+
+type BurstBucket = { count: number; windowStart: number }
+const burstGlobalStore = globalThis as unknown as {
+  __qauExplorerBurstLimit?: Map<string, BurstBucket>
+}
+const burstBuckets: Map<string, BurstBucket> =
+  burstGlobalStore.__qauExplorerBurstLimit ?? new Map()
+burstGlobalStore.__qauExplorerBurstLimit = burstBuckets
+
+function explorerBurstLimit(headers: HeaderView): {
+  allowed: boolean
+  retryAfter: number
+} {
+  const now = Date.now()
+  const client = trustedClientIp(headers)
+  const entry = burstBuckets.get(client)
+  if (!entry || now - entry.windowStart >= BURST_WINDOW_MS) {
+    if (burstBuckets.size >= MAX_TRACKED_CLIENTS) {
+      for (const [key, stale] of burstBuckets) {
+        if (now - stale.windowStart >= BURST_WINDOW_MS) burstBuckets.delete(key)
+      }
+    }
+    burstBuckets.delete(client)
+    burstBuckets.set(client, { count: 1, windowStart: now })
+    while (burstBuckets.size > MAX_TRACKED_CLIENTS) {
+      const oldest = burstBuckets.keys().next().value
+      if (oldest === undefined || oldest === client) break
+      burstBuckets.delete(oldest)
+    }
+    return { allowed: true, retryAfter: 0 }
+  }
+  if (entry.count >= MAX_REQUESTS_PER_BURST) {
+    burstBuckets.delete(client)
+    burstBuckets.set(client, entry)
+    return {
+      allowed: false,
+      retryAfter: Math.max(
+        1,
+        Math.ceil((entry.windowStart + BURST_WINDOW_MS - now) / 1000)
+      ),
+    }
+  }
+  entry.count++
+  burstBuckets.delete(client)
+  burstBuckets.set(client, entry)
+  return { allowed: true, retryAfter: 0 }
+}
+
 export function guardExplorerRequest(
   req: Request,
   weight = 1
 ): Response | null {
   const verdict = explorerRateLimit(req.headers, weight)
-  if (verdict.allowed) return null
-  return Response.json(
-    { error: "rate_limited" },
-    { status: 429, headers: { "Retry-After": String(verdict.retryAfter) } }
-  )
+  if (!verdict.allowed) {
+    return Response.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(verdict.retryAfter) } }
+    )
+  }
+  const burst = explorerBurstLimit(req.headers)
+  if (!burst.allowed) {
+    return Response.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(burst.retryAfter) } }
+    )
+  }
+  return null
 }

@@ -193,3 +193,19 @@ test.describe("explorer rate limit", () => {
     expect(verdict.retryAfter).toBeGreaterThan(0)
   })
 })
+
+test("a single client cannot burst past the gateway queue budget", () => {
+  ;(
+    globalThis as unknown as { __qauExplorerBurstLimit?: Map<string, unknown> }
+  ).__qauExplorerBurstLimit?.clear()
+  const h = headersForIp("203.0.113.99")
+  let firstDenied = -1
+  for (let i = 0; i < 20; i++) {
+    const res = guardExplorerRequest(
+      new Request("https://explorer.test/api/explorer/block/1", { headers: h })
+    )
+    if (res && firstDenied < 0) firstDenied = i
+  }
+  expect(firstDenied).toBeGreaterThan(0)
+  expect(firstDenied).toBeLessThanOrEqual(12)
+})
