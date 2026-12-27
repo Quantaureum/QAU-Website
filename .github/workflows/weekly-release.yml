@@ -6,10 +6,7 @@ on:
     - cron: "0 14 * * 2,4"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: weekly-release
@@ -17,6 +14,7 @@ concurrency:
 
 jobs:
   credentials:
+    permissions: {}
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
@@ -44,6 +42,10 @@ jobs:
   prepare:
     needs: credentials
     if: needs.credentials.outputs.ready == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -98,7 +100,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
-            --allowedTools "Read,Write,Bash(git:*),Bash(gh:*),Bash(./src/scripts/prepare-release.sh:*),Bash(pnpm:*),Bash(node:*),Bash(jq:*),Bash(cat:*),Bash(mkdir:*),Bash(rm:*)"
+            --allowedTools "Read,Write(/tmp/*),Bash(./src/scripts/prepare-release.sh:*),Bash(pnpm:*),Bash(node:*),Bash(jq:*),Bash(cat:*),Bash(mkdir:*),Bash(rm:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*),Bash(gh release view:*),Bash(gh pr view:*)"
           prompt: |
             Execute /prepare-release per the instructions in
             .claude/commands/prepare-release.md.
@@ -156,6 +158,12 @@ jobs:
   wait_and_review:
     needs: prepare
     if: needs.prepare.outputs.skipped == 'false'
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: read
+      statuses: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -168,6 +176,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Wait for all required checks
         id: wait
@@ -240,7 +249,7 @@ jobs:
       - name: Install playwright-cli
         if: steps.wait.outputs.outcome == 'success'
         run: |
-          npm install -g @playwright/cli
+          npm install -g @playwright/cli@0.1.27
           node "$(npm root -g)/@playwright/cli/node_modules/playwright-core/cli.js" \
             install --with-deps chromium
 
@@ -251,7 +260,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
-            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(curl:*),Bash(playwright-cli:*),Skill"
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(playwright-cli:*),Skill"
           prompt: |
             Execute /review-release for PR #${{ needs.prepare.outputs.pr_number }}
             with the --post-comment flag, per .claude/commands/review-release.md.
@@ -269,7 +278,8 @@ jobs:
               That is expected lag, not a release defect — never report it as
               a stale/broken deploy; at most note it as informational.
             - playwright-cli is installed — use it for the browser checks per
-              the skill. curl is also available for raw source checks.
+              the skill. Do not attempt arbitrary network requests; review
+              only the preview URL and repository sources.
 
             CI context rules:
             - Do NOT prompt with AskUserQuestion — fully automated.
