@@ -1088,7 +1088,7 @@ export async function listTrackBCandidates(): Promise<{
     await sql`
       SELECT ip_prefix24 AS key, ARRAY_AGG(id) AS ids
       FROM airdrop_registrations
-      WHERE ip_prefix24 IS NOT NULL AND status <> 'rejected'
+      WHERE ip_prefix24 IS NOT NULL AND ip_prefix24 <> '' AND status <> 'rejected'
       GROUP BY ip_prefix24
       HAVING COUNT(*) >= 3
     `

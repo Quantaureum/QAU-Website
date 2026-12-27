@@ -78,6 +78,36 @@ export function ipv4Subnet24(ip: string): string | null {
   return m ? `${m[1]}.0/24` : null
 }
 
+/**
+ * IPv6 subnet extraction at /64. A single /64 is the smallest prefix an
+ * ordinary subscriber is assigned, so using it (rather than an empty bucket)
+ * gives IPv6 clients the same per-subnet grouping that IPv4 /24 provides.
+ */
+export function ipv6Subnet64(ip: string): string | null {
+  if (!ip || !ip.includes(":")) return null
+  const value = ip.toLowerCase().split("%")[0]
+  if (value.includes(".")) return null
+  const halves = value.split("::")
+  if (halves.length > 2) return null
+  const head = halves[0] ? halves[0].split(":") : []
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : []
+  if (halves.length === 1 && head.length !== 8) return null
+  const missing = 8 - head.length - tail.length
+  if (missing < 0) return null
+  const hextets = [...head, ...Array(missing).fill("0"), ...tail]
+  if (
+    hextets.length !== 8 ||
+    !hextets.every((h) => /^[0-9a-f]{1,4}$/.test(h))
+  ) {
+    return null
+  }
+  const prefix = hextets
+    .slice(0, 4)
+    .map((h) => parseInt(h, 16).toString(16))
+    .join(":")
+  return `${prefix}::/64`
+}
+
 // ---------------------------------------------------------------------------
 // X API signal extraction
 // ---------------------------------------------------------------------------

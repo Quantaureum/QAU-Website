@@ -359,7 +359,7 @@ export async function countAirdropByIp(ip: string): Promise<number> {
 export async function countAirdropByPrefix24(prefix: string): Promise<number> {
   await initAirdropTables()
   const rows =
-    await sql`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 = ${prefix}`
+    await sql`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 <> '' AND ip_prefix24 = ${prefix}`
   return (rows as unknown as { n?: number }[])[0]?.n ?? 0
 }
 
@@ -498,7 +498,7 @@ export async function createAirdropRegistrationGuarded(data: {
     (tx) =>
       tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}`,
     (tx) =>
-      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 = ${data.ipPrefix24}`,
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 <> '' AND ip_prefix24 = ${data.ipPrefix24}`,
     data.emailDomain
       ? (tx) =>
           tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE split_part(email, '@', 2) = ${data.emailDomain}`

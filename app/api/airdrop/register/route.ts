@@ -39,6 +39,8 @@ import { verifyTurnstile } from "@/lib/airdrop/turnstile"
 import { trustedClientIp } from "@/lib/security/clientIp"
 import {
   collectSignals,
+  ipv4Subnet24,
+  ipv6Subnet64,
   isSharedByDesignEmailDomain,
 } from "@/lib/sybil/signals"
 import {
@@ -137,9 +139,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // the advisory-locked registration transaction (audit run-05), so
   // concurrent registrations observe each other's inserts instead of all
   // scoring against the same pre-insert snapshot.
-  const subnet = ip.includes(".")
-    ? ip.split(".").slice(0, 3).join(".") + ".0/24"
-    : ""
+  const subnet = ipv4Subnet24(ip) ?? ipv6Subnet64(ip) ?? ""
   const emailDomain = userEmail.split("@")[1] || ""
   // A shared GitHub-issued noreply domain is not a sybil signal (every GitHub
   // signup shares it) — skip the DB count so the email-domain-batch rule
