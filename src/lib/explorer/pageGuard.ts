@@ -8,7 +8,7 @@
 // work when the budget is spent.
 
 import { MAX_SCAN_PER_TICK } from "./indexer"
-import { explorerRateLimit } from "./rateLimit"
+import { explorerBurstLimit, explorerRateLimit } from "./rateLimit"
 
 import { type HeaderView } from "@/lib/security/clientIp"
 
@@ -35,5 +35,8 @@ export async function explorerPageRateLimited(
     const { headers } = await import("next/headers")
     headerView = await headers()
   }
-  return !explorerRateLimit(headerView, weight).allowed
+  if (!explorerRateLimit(headerView, weight).allowed) return true
+  // R32: RSC pages must also honour the short-window burst cap enforced on the
+  // /api/explorer routes, not only the per-minute unit budget.
+  return !explorerBurstLimit(headerView).allowed
 }

@@ -140,7 +140,7 @@ const burstBuckets: Map<string, BurstBucket> =
   burstGlobalStore.__qauExplorerBurstLimit ?? new Map()
 burstGlobalStore.__qauExplorerBurstLimit = burstBuckets
 
-function explorerBurstLimit(headers: HeaderView): {
+export function explorerBurstLimit(headers: HeaderView): {
   allowed: boolean
   retryAfter: number
 } {

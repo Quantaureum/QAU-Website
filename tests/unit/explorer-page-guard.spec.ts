@@ -90,3 +90,22 @@ test.describe("explorer page guard", () => {
     expect(await explorerPageRateLimited(1, h)).toBe(true)
   })
 })
+
+test("explorer RSC pages obey the short-window burst cap (run-32)", async () => {
+  ;(
+    globalThis as unknown as { __qauExplorerBurstLimit?: Map<string, unknown> }
+  ).__qauExplorerBurstLimit?.clear()
+  ;(
+    globalThis as unknown as { __qauExplorerRateLimit?: Map<string, unknown> }
+  ).__qauExplorerRateLimit?.clear()
+  const h = headersForIp("203.0.113.88")
+  let limitedAt = -1
+  for (let i = 0; i < 20; i++) {
+    if (await explorerPageRateLimited(1, h)) {
+      limitedAt = i
+      break
+    }
+  }
+  expect(limitedAt).toBeGreaterThan(0)
+  expect(limitedAt).toBeLessThanOrEqual(12)
+})
