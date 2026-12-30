@@ -40,6 +40,16 @@ export default async function Page({ params }: Props) {
         }
       />
       <MainArticle className="flex flex-col items-center gap-8 py-8">
+        {/* Prominent payout reminder: approved registrations are paid by the
+            automated distributor on its next ~30-minute batch. */}
+        <section
+          aria-label={t("ui-payout-headline")}
+          className="w-full max-w-2xl rounded-2xl border-2 border-blue-500 bg-blue-50 px-6 py-5 text-center shadow-sm dark:border-blue-400 dark:bg-blue-950/40"
+        >
+          <h2 className="text-3xl leading-snug font-extrabold tracking-tight text-blue-900 sm:text-4xl dark:text-blue-50">
+            {t("ui-payout-headline")}
+          </h2>
+        </section>
         {/* Trust bar (conversion checklist item 3): four verifiable facts with
             links, directly under the hero. */}
         <ul className="flex w-full max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-400">

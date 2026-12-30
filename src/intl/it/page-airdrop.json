@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Pagamento automatico dopo l'approvazione",
+  "ui-step-3-duration": "Di solito entro ~30 min",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "Accesso con GitHub non riuscito. Riprova.",
   "ui-api-email-disabled": "La registrazione via email è stata chiusa. Accedi con GitHub.",
   "invite-bonus-title": "Invito e bonus (opzionale)",
-  "invite-bonus-body": "Una volta approvata la registrazione, ricevi un codice invito personale.\n\n• Invita 3 amici che superino lo stesso controllo anti-abuso → bonus di +30 QAU, fino a 2 round (+60 QAU max)\n• Pool del bonus: 60.000 QAU, primo arrivato primo servito\n• Fair play: se un invitato viene segnalato come sybil, il round viene annullato — il tuo airdrop non è mai influenzato\n• I token bonus possono essere erogati in base alla disponibilità del pool"
+  "invite-bonus-body": "Una volta approvata la registrazione, ricevi un codice invito personale.\n\n• Invita 3 amici che superino lo stesso controllo anti-abuso → bonus di +30 QAU, fino a 2 round (+60 QAU max)\n• Pool del bonus: 60.000 QAU, primo arrivato primo servito\n• Fair play: se un invitato viene segnalato come sybil, il round viene annullato — il tuo airdrop non è mai influenzato\n• I token bonus possono essere erogati in base alla disponibilità del pool",
+  "ui-payout-headline": "I QAU vengono inviati automaticamente entro circa 30 minuti dall'approvazione"
 }

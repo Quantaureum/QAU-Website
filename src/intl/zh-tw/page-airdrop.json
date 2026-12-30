@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "審核通過後自動發放",
+  "ui-step-3-duration": "通常約 30 分鐘內",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "GitHub 登入失敗，請重試。",
   "ui-api-email-disabled": "電子郵件註冊已關閉，請使用 GitHub 登入。",
   "invite-bonus-title": "邀請與加成（可選）",
-  "invite-bonus-body": "報名過審後，您將獲得個人邀請碼。\n\n• 每邀請 3 名通過同樣反濫用篩查的好友 → +30 QAU 加成，封頂 2 輪（+60 QAU）\n• 加成池 60,000 QAU，先到先得\n• 公平規則：若被邀請人被判定為女巫，該輪加成作廢——您自己的空投不受任何影響\n• 加成可能視池子餘量發放（may be rewarded）"
+  "invite-bonus-body": "報名過審後，您將獲得個人邀請碼。\n\n• 每邀請 3 名通過同樣反濫用篩查的好友 → +30 QAU 加成，封頂 2 輪（+60 QAU）\n• 加成池 60,000 QAU，先到先得\n• 公平規則：若被邀請人被判定為女巫，該輪加成作廢——您自己的空投不受任何影響\n• 加成可能視池子餘量發放（may be rewarded）",
+  "ui-payout-headline": "審核通過後約 30 分鐘內自動發放 QAU"
 }

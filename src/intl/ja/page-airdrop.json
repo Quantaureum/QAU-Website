@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "承認後に自動送付",
+  "ui-step-3-duration": "通常約30分以内",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "GitHub サインインに失敗しました。もう一度お試しください。",
   "ui-api-email-disabled": "メールでの登録は終了しました。GitHub でサインインしてください。",
   "invite-bonus-title": "招待＆ボーナス（任意）",
-  "invite-bonus-body": "登録が承認されると、個人招待コードが発行されます。\n\n• 同じアンチアビュース審査を通過した友人 3 人を招待 → +30 QAU ボーナス、最大 2 ラウンド（+60 QAU）\n• ボーナスプール：60,000 QAU、先着順\n• フェアプレー：招待した人がシビルと判定された場合、そのラウンドは無効になります — あなた自身のエアドロップには影響しません\n• ボーナストークンはプールの残量に応じて付与される場合があります"
+  "invite-bonus-body": "登録が承認されると、個人招待コードが発行されます。\n\n• 同じアンチアビュース審査を通過した友人 3 人を招待 → +30 QAU ボーナス、最大 2 ラウンド（+60 QAU）\n• ボーナスプール：60,000 QAU、先着順\n• フェアプレー：招待した人がシビルと判定された場合、そのラウンドは無効になります — あなた自身のエアドロップには影響しません\n• ボーナストークンはプールの残量に応じて付与される場合があります",
+  "ui-payout-headline": "承認後、約30分以内にQAUが自動送付されます"
 }

@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Tự động chi trả sau khi được duyệt",
+  "ui-step-3-duration": "Thường trong khoảng ~30 phút",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "Đăng nhập GitHub thất bại. Vui lòng thử lại.",
   "ui-api-email-disabled": "Đăng ký bằng email đã đóng. Vui lòng đăng nhập bằng GitHub.",
   "invite-bonus-title": "Giới thiệu & Thưởng (tùy chọn)",
-  "invite-bonus-body": "Sau khi đăng ký được phê duyệt, bạn nhận được mã giới thiệu cá nhân.\n\n• Giới thiệu 3 người bạn vượt qua cùng một buổi sàng lọc chống lạm dụng → thưởng +30 QAU, tối đa 2 vòng (+60 QAU)\n• Quỹ thưởng: 60.000 QAU, ai nhanh người đó được\n• Chơi đẹp: nếu người được giới thiệu bị đánh dấu là sybil, vòng đó bị hủy — airdrop của bạn không bao giờ bị ảnh hưởng\n• Token thưởng có thể được phát tùy theo quỹ còn lại"
+  "invite-bonus-body": "Sau khi đăng ký được phê duyệt, bạn nhận được mã giới thiệu cá nhân.\n\n• Giới thiệu 3 người bạn vượt qua cùng một buổi sàng lọc chống lạm dụng → thưởng +30 QAU, tối đa 2 vòng (+60 QAU)\n• Quỹ thưởng: 60.000 QAU, ai nhanh người đó được\n• Chơi đẹp: nếu người được giới thiệu bị đánh dấu là sybil, vòng đó bị hủy — airdrop của bạn không bao giờ bị ảnh hưởng\n• Token thưởng có thể được phát tùy theo quỹ còn lại",
+  "ui-payout-headline": "QAU được gửi tự động trong khoảng 30 phút sau khi được duyệt"
 }

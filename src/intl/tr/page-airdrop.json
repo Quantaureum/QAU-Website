@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Onaydan sonra otomatik ödeme",
+  "ui-step-3-duration": "Genellikle ~30 dakika içinde",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "GitHub girişi başarısız oldu. Lütfen tekrar deneyin.",
   "ui-api-email-disabled": "E-posta kaydı kapatıldı. Lütfen GitHub ile giriş yapın.",
   "invite-bonus-title": "Davet ve Bonus (isteğe bağlı)",
-  "invite-bonus-body": "Kaydınız onaylandıktan sonra kişisel davet kodunuz oluşur.\n\n• Aynı kötüye kullanım taramasından geçen 3 arkadaş davet edin → +30 QAU bonus, en fazla 2 tur (+60 QAU)\n• Bonus havuzu: 60.000 QAU, ilk gelen ilk alır\n• Adil oyun: bir davetli sybil olarak işaretlenirse o tur geçersiz kılınır — kendi airdrop'ınız hiçbir zaman etkilenmez\n• Bonus tokenlar havuz uygunluğuna göre dağıtılabilir"
+  "invite-bonus-body": "Kaydınız onaylandıktan sonra kişisel davet kodunuz oluşur.\n\n• Aynı kötüye kullanım taramasından geçen 3 arkadaş davet edin → +30 QAU bonus, en fazla 2 tur (+60 QAU)\n• Bonus havuzu: 60.000 QAU, ilk gelen ilk alır\n• Adil oyun: bir davetli sybil olarak işaretlenirse o tur geçersiz kılınır — kendi airdrop'ınız hiçbir zaman etkilenmez\n• Bonus tokenlar havuz uygunluğuna göre dağıtılabilir",
+  "ui-payout-headline": "QAU, onaydan sonra yaklaşık 30 dakika içinde otomatik olarak gönderilir"
 }

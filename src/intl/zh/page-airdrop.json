@@ -28,8 +28,8 @@
   "ui-step-1-duration": "约 30 秒",
   "ui-step-2": "提交 0x 地址",
   "ui-step-2-duration": "约 30 秒",
-  "ui-step-3": "等待每周批量发放",
-  "ui-step-3-duration": "无需操作",
+  "ui-step-3": "审核通过后自动发放",
+  "ui-step-3-duration": "通常约 30 分钟内",
   "ui-trust-open-source": "GitHub 全栈开源",
   "ui-trust-fix-ledger": "公开缺陷修复清单",
   "ui-trust-onchain": "每笔发放链上 txHash 可查",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "GitHub 登录失败，请重试。",
   "ui-api-email-disabled": "邮箱注册已关闭，请使用 GitHub 登录。",
   "invite-bonus-title": "邀请与加成（可选）",
-  "invite-bonus-body": "报名过审后，你将获得个人邀请码。\n\n• 每邀请 3 名通过同样反滥用筛查的好友 → +30 QAU 加成，封顶 2 轮（+60 QAU）\n• 加成池 60,000 QAU，先到先得\n• 公平规则：若被邀请人被判定为女巫，该轮加成作废——你自己的空投不受任何影响\n• 加成可能视池子余量发放（may be rewarded）"
+  "invite-bonus-body": "报名过审后，你将获得个人邀请码。\n\n• 每邀请 3 名通过同样反滥用筛查的好友 → +30 QAU 加成，封顶 2 轮（+60 QAU）\n• 加成池 60,000 QAU，先到先得\n• 公平规则：若被邀请人被判定为女巫，该轮加成作废——你自己的空投不受任何影响\n• 加成可能视池子余量发放（may be rewarded）",
+  "ui-payout-headline": "审核通过后约 30 分钟内自动发放 QAU"
 }

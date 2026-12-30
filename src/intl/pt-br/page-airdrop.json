@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Pagamento automático após aprovação",
+  "ui-step-3-duration": "Normalmente em ~30 min",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "Falha no login com GitHub. Tente novamente.",
   "ui-api-email-disabled": "O cadastro por e-mail foi encerrado. Entre com o GitHub.",
   "invite-bonus-title": "Convite & Bônus (opcional)",
-  "invite-bonus-body": "Após a aprovação do seu registro, você recebe um código de convite pessoal.\n\n• Convide 3 amigos que passem pela mesma triagem antifraude → bônus de +30 QAU, até 2 rodadas (+60 QAU no máximo)\n• Pool do bônus: 60.000 QAU, por ordem de chegada\n• Jogo limpo: se um convidado for marcado como sybil, a rodada é anulada — seu próprio airdrop nunca é afetado\n• Os tokens do bônus podem ser concedidos conforme a disponibilidade do pool"
+  "invite-bonus-body": "Após a aprovação do seu registro, você recebe um código de convite pessoal.\n\n• Convide 3 amigos que passem pela mesma triagem antifraude → bônus de +30 QAU, até 2 rodadas (+60 QAU no máximo)\n• Pool do bônus: 60.000 QAU, por ordem de chegada\n• Jogo limpo: se um convidado for marcado como sybil, a rodada é anulada — seu próprio airdrop nunca é afetado\n• Os tokens do bônus podem ser concedidos conforme a disponibilidade do pool",
+  "ui-payout-headline": "O QAU é enviado automaticamente em cerca de 30 minutos após a aprovação"
 }

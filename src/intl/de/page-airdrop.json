@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Automatische Auszahlung nach Freigabe",
+  "ui-step-3-duration": "Normalerweise innerhalb von ~30 Min.",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "Die GitHub-Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.",
   "ui-api-email-disabled": "Die E-Mail-Registrierung wurde geschlossen. Bitte melde dich mit GitHub an.",
   "invite-bonus-title": "Einladung & Bonus (optional)",
-  "invite-bonus-body": "Nachdem deine Registrierung genehmigt wurde, erhältst du einen persönlichen Einladungscode.\n\n• Lade 3 Freunde ein, die dieselbe Anti-Missbrauch-Prüfung bestehen → +30 QAU Bonus, bis zu 2 Runden (+60 QAU max)\n• Bonuspool: 60.000 QAU, zuerst kommen, zuerst bedient\n• Fair Play: Wird ein Eingeladener als Sybil markiert, verfällt diese Runde — dein eigenes Airdrop ist niemals betroffen\n• Bonus-Token können je nach Poolverfügbarkeit vergeben werden"
+  "invite-bonus-body": "Nachdem deine Registrierung genehmigt wurde, erhältst du einen persönlichen Einladungscode.\n\n• Lade 3 Freunde ein, die dieselbe Anti-Missbrauch-Prüfung bestehen → +30 QAU Bonus, bis zu 2 Runden (+60 QAU max)\n• Bonuspool: 60.000 QAU, zuerst kommen, zuerst bedient\n• Fair Play: Wird ein Eingeladener als Sybil markiert, verfällt diese Runde — dein eigenes Airdrop ist niemals betroffen\n• Bonus-Token können je nach Poolverfügbarkeit vergeben werden",
+  "ui-payout-headline": "QAU wird nach der Freigabe automatisch innerhalb von etwa 30 Minuten gesendet"
 }

@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Automatyczna wypłata po zatwierdzeniu",
+  "ui-step-3-duration": "Zwykle w ciągu ~30 min",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "Logowanie przez GitHub nie powiodło się. Spróbuj ponownie.",
   "ui-api-email-disabled": "Rejestracja e-mailowa została zamknięta. Zaloguj się przez GitHub.",
   "invite-bonus-title": "Zaproszenie i bonus (opcjonalnie)",
-  "invite-bonus-body": "Po zatwierdzeniu rejestracji otrzymujesz osobisty kod zaproszenia.\n\n• Zaproś 3 znajomych, którzy przejdą tę samą weryfikację anty-nadużyć → bonus +30 QAU, do 2 rund (+60 QAU maks.)\n• Pula bonusowa: 60 000 QAU, kto pierwszy, ten lepszy\n• Fair play: jeśli zaproszony zostanie oznaczony jako sybil, runda jest unieważniana — twój własny airdrop nigdy nie jest dotykany\n• Tokeny bonusowe mogą być przyznane w zależności od dostępności puli"
+  "invite-bonus-body": "Po zatwierdzeniu rejestracji otrzymujesz osobisty kod zaproszenia.\n\n• Zaproś 3 znajomych, którzy przejdą tę samą weryfikację anty-nadużyć → bonus +30 QAU, do 2 rund (+60 QAU maks.)\n• Pula bonusowa: 60 000 QAU, kto pierwszy, ten lepszy\n• Fair play: jeśli zaproszony zostanie oznaczony jako sybil, runda jest unieważniana — twój własny airdrop nigdy nie jest dotykany\n• Tokeny bonusowe mogą być przyznane w zależności od dostępności puli",
+  "ui-payout-headline": "QAU jest automatycznie wysyłane w ciągu około 30 minut po zatwierdzeniu"
 }

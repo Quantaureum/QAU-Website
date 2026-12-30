@@ -28,8 +28,8 @@
   "ui-step-1-duration": "~30 seconds",
   "ui-step-2": "Submit your 0x address",
   "ui-step-2-duration": "~30 seconds",
-  "ui-step-3": "Wait for the weekly payout batch",
-  "ui-step-3-duration": "Nothing to do",
+  "ui-step-3": "Automatická výplata po schválení",
+  "ui-step-3-duration": "Obvykle do ~30 min",
   "ui-trust-open-source": "Fully open source on GitHub",
   "ui-trust-fix-ledger": "Public defect-fix ledger",
   "ui-trust-onchain": "Every payout has an on-chain txHash",
@@ -89,5 +89,6 @@
   "ui-api-github-error": "Přihlášení přes GitHub se nezdařilo. Zkuste to prosím znovu.",
   "ui-api-email-disabled": "Registrace e-mailem byla uzavřena. Přihlaste se prosím přes GitHub.",
   "invite-bonus-title": "Pozvánka a bonus (volitelné)",
-  "invite-bonus-body": "Po schválení registrace obdržíte osobní pozvánkový kód.\n\n• Pozvěte 3 přátele, kteří projdou stejnou ochranou proti zneužívání → bonus +30 QAU, až 2 kola (+60 QAU max)\n• Bonusový pool: 60 000 QAU, kdo přijde dřív, ten bere\n• Fair play: pokud je pozvaný označen jako sybil, kolo se anuluje — váš vlastní airdrop není nikdy ovlivněn\n• Bonusové tokeny mohou být přiděleny podle dostupnosti poolu"
+  "invite-bonus-body": "Po schválení registrace obdržíte osobní pozvánkový kód.\n\n• Pozvěte 3 přátele, kteří projdou stejnou ochranou proti zneužívání → bonus +30 QAU, až 2 kola (+60 QAU max)\n• Bonusový pool: 60 000 QAU, kdo přijde dřív, ten bere\n• Fair play: pokud je pozvaný označen jako sybil, kolo se anuluje — váš vlastní airdrop není nikdy ovlivněn\n• Bonusové tokeny mohou být přiděleny podle dostupnosti poolu",
+  "ui-payout-headline": "QAU se po schválení automaticky odešle přibližně do 30 minut"
 }
