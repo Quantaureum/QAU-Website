@@ -484,7 +484,13 @@ export interface AirdropSignalCounts {
 
 export interface GuardedAirdropRegistration {
   registration: AirdropRegistration
-  signals: AirdropSignalCounts & { sameAsn24h: number; recentSubnet10m: number }
+  signals: AirdropSignalCounts & {
+    sameAsn24h: number
+    recentSubnet10m: number
+    recentGlobal10m: number
+    recentGlobal1h: number
+    recentGlobal24h: number
+  }
   rejectedByIp: boolean
   rejectedByAsn: boolean
 }
@@ -549,6 +555,12 @@ export async function createAirdropRegistrationGuarded(data: {
       tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_asn <> '' AND ip_asn = ${ipAsn} AND created_at > NOW() - INTERVAL '24 hours'`,
     (tx) =>
       tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 <> '' AND ip_prefix24 = ${data.ipPrefix24} AND created_at > NOW() - INTERVAL '10 minutes'`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '10 minutes'`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '1 hour'`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '24 hours'`,
     (tx) => tx`
       INSERT INTO airdrop_registrations
         (user_id, email, wallet_address, ip_address, ip_prefix24,
@@ -598,11 +610,14 @@ export async function createAirdropRegistrationGuarded(data: {
       RETURNING id, user_id, email, wallet_address, ip_address, ip_prefix24, amount, status, tx_hash, note, x_handle, social_status, social_checked_at, social_detail, sybil_score, sybil_status, sybil_scored_at, sybil_rules, hold_since, payout_state, payout_nonce, payout_attempts, payout_error, payout_next_attempt_at, created_at, updated_at
     `,
   ])
-  const first = (results[7] as unknown as Record<string, unknown>[])[0]
+  const first = (results[10] as unknown as Record<string, unknown>[])[0]
   if (!first) return null
   const signals: AirdropSignalCounts & {
     sameAsn24h: number
     recentSubnet10m: number
+    recentGlobal10m: number
+    recentGlobal1h: number
+    recentGlobal24h: number
   } = {
     sameIp: values(results[1]),
     sameSubnet: values(results[2]),
@@ -610,6 +625,9 @@ export async function createAirdropRegistrationGuarded(data: {
     sameAddrPrefix: values(results[4]),
     sameAsn24h: values(results[5]),
     recentSubnet10m: values(results[6]),
+    recentGlobal10m: values(results[7]),
+    recentGlobal1h: values(results[8]),
+    recentGlobal24h: values(results[9]),
   }
   return {
     registration: mapRow(first),

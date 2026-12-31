@@ -312,6 +312,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       `burst: ${created.signals.recentSubnet10m + 1} registrations from same /24 within 10 minutes`
     )
   }
+  // Global circuit breaker: abnormal campaign-wide growth holds all new
+  // registrations for manual review instead of auto-entering the payout queue.
+  const globalBreach =
+    created.signals.recentGlobal10m >= 20 ||
+    created.signals.recentGlobal1h >= 100 ||
+    created.signals.recentGlobal24h >= 500
+  if (globalBreach) {
+    holdReasons.push(
+      `global circuit breaker: last10m=${created.signals.recentGlobal10m} last1h=${created.signals.recentGlobal1h} last24h=${created.signals.recentGlobal24h} registrations`
+    )
+  }
   if (authAgeSeconds !== null && authAgeSeconds >= 0 && authAgeSeconds < 5) {
     holdReasons.push(`OAuth-to-register elapsed ${authAgeSeconds}s (<5s)`)
   }
