@@ -79,7 +79,7 @@ Precision is worth more than adjectives, so here are the edges of the claim.
 
 **Protocol-level paths, scoped.** The umbrella statement covers the protocol's authorization paths: transactions, blocks, votes, finality, and node-to-node handshakes. Smart-contract precompiles (including secp256k1's ecrecover for contract use) and the RPC's standard TLS are outside that statement.
 
-**Decentralization status, stated plainly.** Mainnet runs with six validator nodes. They are held by early supporters and operated by the team. Independent validator onboarding is not open yet. We would rather state this than inflate it.
+**Decentralization status, stated plainly.** Mainnet runs with six genesis validator nodes. They are held by early supporters and operated by the team. *Update (2027-01-01):* independent validator onboarding is now open on mainnet — see the validator onboarding guide in the repository (`docs/validator-onboarding-guide.md`). We would rather state this than inflate it.
 
 **No immunity, ever.** Our cryptography is lattice-based, and Anthropic's research is about lattices. NIST — after reviewing that research — says it remains confident in the post-quantum standards. Our position is simple: we follow the NIST standards, and if NIST's guidance changes, we change with it.
 
