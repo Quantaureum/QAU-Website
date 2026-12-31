@@ -18,7 +18,12 @@ export async function resolveAuthUser(
   const payload = verifyRawToken(authToken)
   if (payload?.uid) {
     const user = await findUserById(payload.uid)
-    if (user) return user as unknown as Record<string, unknown>
+    if (user) {
+      return {
+        ...(user as unknown as Record<string, unknown>),
+        auth_iat: typeof payload.iat === "number" ? payload.iat : null,
+      }
+    }
   }
   return null
 }

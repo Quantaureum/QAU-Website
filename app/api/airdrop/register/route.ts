@@ -29,12 +29,14 @@ import {
   hasDatabase,
   updateAirdropSybilResult,
 } from "@/lib/airdrop/database"
+import { assessGithubQuality } from "@/lib/airdrop/githubQuality"
 import {
   createInviteRelation,
   findApprovedInviterByInviteCode,
   recordInviteApprovalSideEffects,
 } from "@/lib/airdrop/inviteStore"
 import { IP_GUARD_CONFIG } from "@/lib/airdrop/ipGuard"
+import { lookupIpRisk } from "@/lib/airdrop/ipRisk"
 import { verifyTurnstile } from "@/lib/airdrop/turnstile"
 import { trustedClientIp } from "@/lib/security/clientIp"
 import {
@@ -52,6 +54,15 @@ export const dynamic = "force-dynamic"
 
 function jsonResponse(body: unknown, status: number): NextResponse {
   return NextResponse.json(body, { status })
+}
+
+function nullableNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null
+}
+
+function nullableIsoDate(value: unknown): string | null {
+  if (value instanceof Date) return value.toISOString()
+  return typeof value === "string" && value ? value : null
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -135,6 +146,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     )
   }
 
+  // Server-side IP/ASN reputation (proxy/hosting detection). Failure or an
+  // unrecognised IP becomes "unknown" and is held for manual review below.
+  const ipRisk = await lookupIpRisk(ip)
+
   // L3/L6-v2: the per-IP cap and the cluster signal counts are read inside
   // the advisory-locked registration transaction (audit run-05), so
   // concurrent registrations observe each other's inserts instead of all
@@ -162,6 +177,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     socialStatus: cfg.requireSocial ? "unverified" : "skipped",
     maxSlots: cfg.maxSlots,
     maxPerIp: IP_GUARD_CONFIG.airdropMaxPerIp,
+    ipAsn: ipRisk.asn,
+    ipOrg: ipRisk.org,
+    ipCountry: ipRisk.country,
+    ipProxy: ipRisk.proxy,
+    ipHosting: ipRisk.hosting,
+    ipMobile: ipRisk.mobile,
+    ipRisk: ipRisk.riskLevel,
+    maxPerHighRiskAsn: 2,
   })
 
   if (!created) {
@@ -200,6 +223,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const registration = created.registration
   const { sameSubnet, sameEmailDomain, sameAddrPrefix } = created.signals
   const rejectByIp = created.rejectedByIp
+  const blockedByGuard =
+    rejectByIp || created.rejectedByAsn || registration.status === "rejected"
+  const githubQuality = assessGithubQuality({
+    publicRepos: nullableNumber(user?.github_public_repos),
+    followers: nullableNumber(user?.github_followers),
+    following: nullableNumber(user?.github_following),
+    lastPublicEventAt: nullableIsoDate(user?.github_last_event_at),
+    activityKnown: user?.github_activity_known === true,
+  })
+  const authIat = typeof user?.auth_iat === "number" ? user.auth_iat : null
+  const authAgeSeconds =
+    authIat !== null ? Math.floor(Date.now() / 1000) - authIat : null
 
   // L6-v2: score inputs are collected server-side only. Client-asserted
   // profile metrics (previously body.xUserMetrics) are never used for
@@ -243,10 +278,57 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   disposition = gated.disposition
   const hits = gated.hit ? [...scored.hits, gated.hit] : scored.hits
 
-  // A registration rejected by the per-IP cap must never enter the approved
+  // Server-side risk gate (2026-12-31): proxy/hosting IPs, unavailable IP
+  // reputation, dormant GitHub accounts in a risky context, burst timing and
+  // very fast OAuth-to-register submissions are held for manual review.
+  const riskHits: { rule: string; penalty: number; detail: string }[] = []
+  const holdReasons: string[] = []
+  if (created.rejectedByAsn) {
+    riskHits.push({
+      rule: "high-risk-asn-daily-cap",
+      penalty: 0,
+      detail: `high-risk ASN ${ipRisk.asn || "unknown"} reached daily registration cap`,
+    })
+  }
+  if (ipRisk.riskLevel === "high") {
+    holdReasons.push(ipRisk.detail || "proxy or hosting IP")
+  } else if (ipRisk.riskLevel === "unknown") {
+    holdReasons.push(ipRisk.detail || "IP risk lookup unavailable")
+  }
+  if (!githubQuality.known) {
+    holdReasons.push(githubQuality.detail)
+  } else if (
+    githubQuality.lowActivity &&
+    (ipRisk.riskLevel !== "low" ||
+      created.signals.recentSubnet10m > 0 ||
+      (authAgeSeconds !== null && authAgeSeconds < 5))
+  ) {
+    holdReasons.push(
+      `dormant GitHub account in risky context (${githubQuality.detail})`
+    )
+  }
+  if (created.signals.recentSubnet10m >= 2) {
+    holdReasons.push(
+      `burst: ${created.signals.recentSubnet10m + 1} registrations from same /24 within 10 minutes`
+    )
+  }
+  if (authAgeSeconds !== null && authAgeSeconds >= 0 && authAgeSeconds < 5) {
+    holdReasons.push(`OAuth-to-register elapsed ${authAgeSeconds}s (<5s)`)
+  }
+  if (holdReasons.length > 0) {
+    riskHits.push({
+      rule: "risk-gate",
+      penalty: 0,
+      detail: holdReasons.join("; "),
+    })
+    if (disposition === "approved") disposition = "hold"
+  }
+  const allHits = riskHits.length ? [...hits, ...riskHits] : hits
+
+  // A registration rejected by an IP/ASN guard must never enter the approved
   // invite-bonus layer: keep the sybil disposition consistent with the final
   // registration status so approval-only side effects stay ineligible.
-  const effectiveDisposition = rejectByIp ? "rejected" : disposition
+  const effectiveDisposition = blockedByGuard ? "rejected" : disposition
 
   // Persist the refined score. The row was inserted with sybil_status
   // 'pending' so it cannot enter the payout queue before this lands.
@@ -254,19 +336,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     uid,
     effectiveDisposition,
     scored.score,
-    JSON.stringify(hits),
+    JSON.stringify(allHits),
     new Date()
   )
   registration.sybil_status = effectiveDisposition
   registration.sybil_score = scored.score
-  registration.sybil_rules = JSON.stringify(hits)
+  registration.sybil_rules = JSON.stringify(allHits)
 
   // ---- B-tier invite ledger (plan §3.1, optional field) -----------------
   // The invite code is existence-checked ONLY and never blocks the main
   // flow: an unknown/duplicate code just records a machine hint. It is
   // NEVER passed to the sybil scorer — the scoring inputs above were built
   // and evaluated without it, by construction.
-  const invite = rejectByIp
+  const invite = blockedByGuard
     ? { accepted: false, reason: "none" as const }
     : await handleInviteCode(
         body.inviteCode,
@@ -279,7 +361,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // rounds generate. The invite layer's own failures must never fail a
   // completed registration — log and continue.
   let inviteCode: string | null = null
-  if (!rejectByIp && effectiveDisposition === "approved") {
+  if (!blockedByGuard && effectiveDisposition === "approved") {
     try {
       const summary = await recordInviteApprovalSideEffects(registration.id)
       inviteCode = summary.inviteCode

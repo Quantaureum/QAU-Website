@@ -162,6 +162,13 @@ export interface AirdropRegistration {
   email: string
   wallet_address: string
   ip_address: string | null
+  ip_asn?: string | null
+  ip_org?: string | null
+  ip_country?: string | null
+  ip_proxy?: boolean | null
+  ip_hosting?: boolean | null
+  ip_mobile?: boolean | null
+  ip_risk?: string | null
   amount: number
   status: RegistrationStatus
   tx_hash: string | null
@@ -302,6 +309,22 @@ export function initAirdropTables(): Promise<void> {
       await sql`
         CREATE INDEX IF NOT EXISTS idx_airdrop_social_backlog
         ON airdrop_registrations (id) WHERE social_status = 'unverified'
+      `
+      // Risk signals captured at registration (IP/ASN reputation, burst timing).
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_asn VARCHAR(32) NOT NULL DEFAULT ''`
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_org VARCHAR(160) NOT NULL DEFAULT ''`
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_country VARCHAR(80) NOT NULL DEFAULT ''`
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_proxy BOOLEAN NOT NULL DEFAULT FALSE`
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_hosting BOOLEAN NOT NULL DEFAULT FALSE`
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_mobile BOOLEAN NOT NULL DEFAULT FALSE`
+      await sql`ALTER TABLE airdrop_registrations ADD COLUMN IF NOT EXISTS ip_risk VARCHAR(16) NOT NULL DEFAULT 'unknown'`
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_airdrop_ip_asn_created
+        ON airdrop_registrations (ip_asn, created_at) WHERE ip_asn <> ''
+      `
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_airdrop_ip_prefix_created
+        ON airdrop_registrations (ip_prefix24, created_at) WHERE ip_prefix24 <> ''
       `
     })()
   }
@@ -461,8 +484,9 @@ export interface AirdropSignalCounts {
 
 export interface GuardedAirdropRegistration {
   registration: AirdropRegistration
-  signals: AirdropSignalCounts
+  signals: AirdropSignalCounts & { sameAsn24h: number; recentSubnet10m: number }
   rejectedByIp: boolean
+  rejectedByAsn: boolean
 }
 
 /**
@@ -489,10 +513,26 @@ export async function createAirdropRegistrationGuarded(data: {
   socialStatus: "skipped" | "unverified"
   maxSlots: number
   maxPerIp: number
+  ipAsn?: string
+  ipOrg?: string
+  ipCountry?: string
+  ipProxy?: boolean
+  ipHosting?: boolean
+  ipMobile?: boolean
+  ipRisk?: "low" | "high" | "unknown"
+  maxPerHighRiskAsn?: number
 }): Promise<GuardedAirdropRegistration | null> {
   await initAirdropTables()
   const values = (rows: unknown): number =>
     Number((rows as unknown as { n?: number }[])[0]?.n ?? 0)
+  const ipAsn = (data.ipAsn || "").trim().toUpperCase()
+  const ipOrg = (data.ipOrg || "").trim().slice(0, 160)
+  const ipCountry = (data.ipCountry || "").trim().slice(0, 80)
+  const ipProxy = data.ipProxy === true
+  const ipHosting = data.ipHosting === true
+  const ipMobile = data.ipMobile === true
+  const ipRisk = data.ipRisk || "unknown"
+  const maxPerHighRiskAsn = data.maxPerHighRiskAsn ?? 2
   const results = await sqlTransaction([
     (tx) => tx`SELECT pg_advisory_xact_lock(${AIRDROP_SLOT_LOCK_KEY})`,
     (tx) =>
@@ -505,28 +545,52 @@ export async function createAirdropRegistrationGuarded(data: {
       : (tx) => tx`SELECT 0::int AS n`,
     (tx) =>
       tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE lower(wallet_address) LIKE ${"0x" + data.addressPrefix + "%"}`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_asn <> '' AND ip_asn = ${ipAsn} AND created_at > NOW() - INTERVAL '24 hours'`,
+    (tx) =>
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 <> '' AND ip_prefix24 = ${data.ipPrefix24} AND created_at > NOW() - INTERVAL '10 minutes'`,
     (tx) => tx`
       INSERT INTO airdrop_registrations
-        (user_id, email, wallet_address, ip_address, ip_prefix24, amount, status,
-         x_handle, social_status, sybil_score, sybil_status, sybil_scored_at, sybil_rules,
-         hold_since, note)
+        (user_id, email, wallet_address, ip_address, ip_prefix24,
+         ip_asn, ip_org, ip_country, ip_proxy, ip_hosting, ip_mobile, ip_risk,
+         amount, status, x_handle, social_status, sybil_score, sybil_status,
+         sybil_scored_at, sybil_rules, hold_since, note)
       SELECT
         ${data.userId}, ${data.email}, ${data.walletAddress.toLowerCase()}, ${data.ipAddress},
-        ${data.ipPrefix24}, ${data.amount},
-        CASE WHEN (
-          SELECT COUNT(*) FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}
-        ) >= ${data.maxPerIp} THEN 'rejected' ELSE 'pending' END,
+        ${data.ipPrefix24}, ${ipAsn}, ${ipOrg}, ${ipCountry},
+        ${ipProxy}, ${ipHosting}, ${ipMobile}, ${ipRisk},
+        ${data.amount},
+        CASE
+          WHEN (
+            SELECT COUNT(*) FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}
+          ) >= ${data.maxPerIp} THEN 'rejected'
+          WHEN ${ipRisk}::text = 'high' AND ${ipAsn}::text <> '' AND (
+            SELECT COUNT(*) FROM airdrop_registrations
+            WHERE ip_asn <> '' AND ip_asn = ${ipAsn}
+              AND created_at > NOW() - INTERVAL '24 hours'
+          ) >= ${maxPerHighRiskAsn} THEN 'rejected'
+          ELSE 'pending'
+        END,
         ${data.xHandle ? data.xHandle.toLowerCase() : null}, ${data.socialStatus},
         0, 'pending',
         CURRENT_TIMESTAMP, '[]',
         NULL,
-        CASE WHEN (
-          SELECT COUNT(*) FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}
-        ) >= ${data.maxPerIp}
-          THEN 'IP ' || CAST(${data.ipAddress} AS text) || ' has ' ||
-            (SELECT COUNT(*)::text FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}) ||
-            ' registrations (cap ' || CAST(${data.maxPerIp} AS text) || '); auto-flagged for manual review'
-          ELSE NULL END
+        CASE
+          WHEN (
+            SELECT COUNT(*) FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}
+          ) >= ${data.maxPerIp}
+            THEN 'IP ' || CAST(${data.ipAddress} AS text) || ' has ' ||
+              (SELECT COUNT(*)::text FROM airdrop_registrations WHERE ip_address = ${data.ipAddress}) ||
+              ' registrations (cap ' || CAST(${data.maxPerIp} AS text) || '); auto-flagged for manual review'
+          WHEN ${ipRisk}::text = 'high' AND ${ipAsn}::text <> '' AND (
+            SELECT COUNT(*) FROM airdrop_registrations
+            WHERE ip_asn <> '' AND ip_asn = ${ipAsn}
+              AND created_at > NOW() - INTERVAL '24 hours'
+          ) >= ${maxPerHighRiskAsn}
+            THEN 'High-risk ASN ' || CAST(${ipAsn} AS text) || ' reached daily cap ' ||
+              CAST(${maxPerHighRiskAsn} AS text) || '; auto-flagged for manual review'
+          ELSE NULL
+        END
       WHERE (
         SELECT COUNT(*) FROM airdrop_registrations WHERE status <> 'rejected'
       ) < ${data.maxSlots}
@@ -534,18 +598,27 @@ export async function createAirdropRegistrationGuarded(data: {
       RETURNING id, user_id, email, wallet_address, ip_address, ip_prefix24, amount, status, tx_hash, note, x_handle, social_status, social_checked_at, social_detail, sybil_score, sybil_status, sybil_scored_at, sybil_rules, hold_since, payout_state, payout_nonce, payout_attempts, payout_error, payout_next_attempt_at, created_at, updated_at
     `,
   ])
-  const first = (results[5] as unknown as Record<string, unknown>[])[0]
+  const first = (results[7] as unknown as Record<string, unknown>[])[0]
   if (!first) return null
-  const signals: AirdropSignalCounts = {
+  const signals: AirdropSignalCounts & {
+    sameAsn24h: number
+    recentSubnet10m: number
+  } = {
     sameIp: values(results[1]),
     sameSubnet: values(results[2]),
     sameEmailDomain: values(results[3]),
     sameAddrPrefix: values(results[4]),
+    sameAsn24h: values(results[5]),
+    recentSubnet10m: values(results[6]),
   }
   return {
     registration: mapRow(first),
     signals,
     rejectedByIp: signals.sameIp >= data.maxPerIp,
+    rejectedByAsn:
+      ipRisk === "high" &&
+      ipAsn !== "" &&
+      signals.sameAsn24h >= maxPerHighRiskAsn,
   }
 }
 
@@ -855,36 +928,58 @@ export interface AirdropUser {
   is_verified: boolean
   /** NULL for legacy email rows, "github" for OAuth rows. */
   provider?: string | null
+  github_login?: string | null
+  github_created_at?: string | null
+  github_public_repos?: number | null
+  github_followers?: number | null
+  github_following?: number | null
+  github_last_event_at?: string | null
+  github_activity_known?: boolean | null
 }
 
-export async function initUsersTable(): Promise<void> {
-  await initAirdropTables()
-  await sql`
-    CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
-      uid VARCHAR(50) UNIQUE NOT NULL,
-      email VARCHAR(255) UNIQUE NOT NULL,
-      password_hash VARCHAR(255) NOT NULL,
-      is_verified BOOLEAN DEFAULT FALSE,
-      verification_code VARCHAR(6),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `
-  // Code TTL (added after launch; NULL = legacy row whose code never expires)
-  await sql`
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_code_expires_at TIMESTAMP
-  `
-  // OAuth login (GitHub): provider columns are NULL for legacy email rows.
-  await sql`
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS provider VARCHAR(16)
-  `
-  await sql`
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS github_id BIGINT
-  `
-  await sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS users_github_id_key
-    ON users (github_id) WHERE github_id IS NOT NULL
-  `
+let usersInitPromise: Promise<void> | null = null
+
+export function initUsersTable(): Promise<void> {
+  if (!usersInitPromise) {
+    usersInitPromise = (async () => {
+      await initAirdropTables()
+      await sql`
+        CREATE TABLE IF NOT EXISTS users (
+          id SERIAL PRIMARY KEY,
+          uid VARCHAR(50) UNIQUE NOT NULL,
+          email VARCHAR(255) UNIQUE NOT NULL,
+          password_hash VARCHAR(255) NOT NULL,
+          is_verified BOOLEAN DEFAULT FALSE,
+          verification_code VARCHAR(6),
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `
+      // Code TTL (added after launch; NULL = legacy row whose code never expires)
+      await sql`
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_code_expires_at TIMESTAMP
+      `
+      // OAuth login (GitHub): provider columns are NULL for legacy email rows.
+      await sql`
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS provider VARCHAR(16)
+      `
+      await sql`
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS github_id BIGINT
+      `
+      await sql`
+        CREATE UNIQUE INDEX IF NOT EXISTS users_github_id_key
+        ON users (github_id) WHERE github_id IS NOT NULL
+      `
+      // GitHub public-quality signals captured at OAuth login (risk review only).
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_login VARCHAR(100)`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_created_at TIMESTAMP`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_public_repos INTEGER`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_followers INTEGER`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_following INTEGER`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_last_event_at TIMESTAMP`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_activity_known BOOLEAN`
+    })()
+  }
+  return usersInitPromise
 }
 
 /** Verification-code lifetime; mirrored by the API's expiresInSeconds field. */
@@ -893,7 +988,10 @@ export const VERIFICATION_CODE_TTL_MINUTES = 10
 export async function findUserById(uid: string): Promise<AirdropUser | null> {
   await initUsersTable()
   const rows = await sql`
-    SELECT uid, email, is_verified, provider FROM users WHERE uid = ${uid} LIMIT 1
+    SELECT uid, email, is_verified, provider,
+           github_login, github_created_at, github_public_repos, github_followers,
+           github_following, github_last_event_at, github_activity_known
+    FROM users WHERE uid = ${uid} LIMIT 1
   `
   const list = rowsOf<Record<string, unknown>>(rows)
   return list.length ? (list[0] as unknown as AirdropUser) : null
@@ -938,6 +1036,32 @@ export async function createUserOAuth(
     INSERT INTO users (uid, email, password_hash, is_verified, provider, github_id)
     VALUES (${uid}, ${email}, 'oauth-no-password', TRUE, ${provider}, ${githubId})
     ON CONFLICT (email) DO NOTHING
+  `
+}
+
+export async function updateUserGithubQuality(
+  githubId: number,
+  quality: {
+    login: string
+    createdAt: string | null
+    publicRepos: number | null
+    followers: number | null
+    following: number | null
+    lastEventAt: string | null
+    activityKnown: boolean
+  }
+): Promise<void> {
+  await initUsersTable()
+  await sql`
+    UPDATE users SET
+      github_login = ${quality.login},
+      github_created_at = ${quality.createdAt},
+      github_public_repos = ${quality.publicRepos},
+      github_followers = ${quality.followers},
+      github_following = ${quality.following},
+      github_last_event_at = ${quality.lastEventAt},
+      github_activity_known = ${quality.activityKnown}
+    WHERE github_id = ${githubId}
   `
 }
 
