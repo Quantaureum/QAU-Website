@@ -26,6 +26,7 @@ import {
   findAirdropByAddress,
   findAirdropByUserId,
   findAirdropByXHandle,
+  getRecentAirdropGrowth,
   hasDatabase,
   updateAirdropSybilResult,
 } from "@/lib/airdrop/database"
@@ -146,8 +147,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     )
   }
 
+  // Global circuit breaker: during an abnormal campaign-wide registration
+  // spike, fail retryably (no row inserted, no permanent rejection) while the
+  // s7 payout guard independently pauses the distributor.
+  const growth = await getRecentAirdropGrowth()
+  if (growth.last10m >= 20 || growth.last1h >= 100 || growth.last24h >= 500) {
+    return jsonResponse({ success: false, code: "system_not_configured" }, 503)
+  }
+
   // Server-side IP/ASN reputation (proxy/hosting detection). Failure or an
-  // unrecognised IP becomes "unknown" and is held for manual review below.
+  // unrecognised IP becomes "unknown" and is auto-rejected unless the GitHub
+  // account is established below (no manual review queue).
   const ipRisk = await lookupIpRisk(ip)
 
   // L3/L6-v2: the per-IP cap and the cluster signal counts are read inside
@@ -231,6 +241,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     following: nullableNumber(user?.github_following),
     lastPublicEventAt: nullableIsoDate(user?.github_last_event_at),
     activityKnown: user?.github_activity_known === true,
+    recentRepos30d: nullableNumber(user?.github_recent_repos30d),
   })
   const authIat = typeof user?.auth_iat === "number" ? user.auth_iat : null
   const authAgeSeconds =
@@ -278,11 +289,30 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   disposition = gated.disposition
   const hits = gated.hit ? [...scored.hits, gated.hit] : scored.hits
 
-  // Server-side risk gate (2026-12-31): proxy/hosting IPs, unavailable IP
-  // reputation, dormant GitHub accounts in a risky context, burst timing and
-  // very fast OAuth-to-register submissions are held for manual review.
+  // Deterministic server-side risk gate (2026-12-31): no manual review
+  // queue. High-risk IPs are rejected unless the GitHub account is
+  // established (followers >= 2 + public repos + no repo burst); dormant
+  // low-risk residential users remain allowed; burst/timing/repo-burst
+  // patterns are rejected automatically.
   const riskHits: { rule: string; penalty: number; detail: string }[] = []
-  const holdReasons: string[] = []
+  const rejectReasons: string[] = []
+  const highRiskIp = ipRisk.riskLevel === "high"
+  const unknownIp = ipRisk.riskLevel === "unknown"
+  const followers = nullableNumber(user?.github_followers)
+  const publicRepos = nullableNumber(user?.github_public_repos)
+  const followersOk = followers !== null && followers >= 2
+  const hasPublicRepos = publicRepos !== null && publicRepos > 0
+  const trustedVpnAccount =
+    githubQuality.known &&
+    followersOk &&
+    hasPublicRepos &&
+    !githubQuality.repoBurst
+  const lowTrustAccount =
+    !githubQuality.known ||
+    !followersOk ||
+    !hasPublicRepos ||
+    githubQuality.repoBurst
+
   if (created.rejectedByAsn) {
     riskHits.push({
       rule: "high-risk-asn-daily-cap",
@@ -290,56 +320,58 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       detail: `high-risk ASN ${ipRisk.asn || "unknown"} reached daily registration cap`,
     })
   }
-  if (ipRisk.riskLevel === "high") {
-    holdReasons.push(ipRisk.detail || "proxy or hosting IP")
-  } else if (ipRisk.riskLevel === "unknown") {
-    holdReasons.push(ipRisk.detail || "IP risk lookup unavailable")
-  }
-  if (!githubQuality.known) {
-    holdReasons.push(githubQuality.detail)
-  } else if (
-    githubQuality.lowActivity &&
-    (ipRisk.riskLevel !== "low" ||
-      created.signals.recentSubnet10m > 0 ||
-      (authAgeSeconds !== null && authAgeSeconds < 5))
-  ) {
-    holdReasons.push(
-      `dormant GitHub account in risky context (${githubQuality.detail})`
+  if (githubQuality.repoBurst) {
+    rejectReasons.push(
+      `GitHub repo burst: >20 public repos created in last 30 days (${githubQuality.detail})`
     )
   }
+  if (highRiskIp) {
+    if (!trustedVpnAccount) {
+      rejectReasons.push(
+        `high-risk IP with low-trust GitHub account (${ipRisk.detail}; ${githubQuality.detail})`
+      )
+    }
+  } else if (unknownIp) {
+    if (!trustedVpnAccount) {
+      rejectReasons.push(
+        `unknown IP risk with low-trust GitHub account (${ipRisk.detail}; ${githubQuality.detail})`
+      )
+    }
+  }
   if (created.signals.recentSubnet10m >= 2) {
-    holdReasons.push(
+    rejectReasons.push(
       `burst: ${created.signals.recentSubnet10m + 1} registrations from same /24 within 10 minutes`
     )
   }
-  // Global circuit breaker: abnormal campaign-wide growth holds all new
-  // registrations for manual review instead of auto-entering the payout queue.
-  const globalBreach =
-    created.signals.recentGlobal10m >= 20 ||
-    created.signals.recentGlobal1h >= 100 ||
-    created.signals.recentGlobal24h >= 500
-  if (globalBreach) {
-    holdReasons.push(
-      `global circuit breaker: last10m=${created.signals.recentGlobal10m} last1h=${created.signals.recentGlobal1h} last24h=${created.signals.recentGlobal24h} registrations`
+  if (created.signals.recentGlobal60s >= 2 && lowTrustAccount) {
+    rejectReasons.push(
+      `global burst: ${created.signals.recentGlobal60s + 1} registrations within 60 seconds with low-trust GitHub account`
     )
   }
   if (authAgeSeconds !== null && authAgeSeconds >= 0 && authAgeSeconds < 5) {
-    holdReasons.push(`OAuth-to-register elapsed ${authAgeSeconds}s (<5s)`)
+    rejectReasons.push(`OAuth-to-register elapsed ${authAgeSeconds}s (<5s)`)
   }
-  if (holdReasons.length > 0) {
+  if (rejectReasons.length > 0) {
     riskHits.push({
       rule: "risk-gate",
       penalty: 0,
-      detail: holdReasons.join("; "),
+      detail: rejectReasons.join("; "),
     })
-    if (disposition === "approved") disposition = "hold"
+    disposition = "rejected"
+  }
+  // Manual review queue retired: any residual hold disposition is rejected.
+  if (disposition === "hold") {
+    riskHits.push({
+      rule: "auto-reject-hold",
+      penalty: 0,
+      detail:
+        "manual review queue retired; held dispositions are rejected automatically",
+    })
+    disposition = "rejected"
   }
   const allHits = riskHits.length ? [...hits, ...riskHits] : hits
-
-  // A registration rejected by an IP/ASN guard must never enter the approved
-  // invite-bonus layer: keep the sybil disposition consistent with the final
-  // registration status so approval-only side effects stay ineligible.
-  const effectiveDisposition = blockedByGuard ? "rejected" : disposition
+  const effectiveDisposition: "approved" | "rejected" =
+    blockedByGuard || disposition !== "approved" ? "rejected" : "approved"
 
   // Persist the refined score. The row was inserted with sybil_status
   // 'pending' so it cannot enter the payout queue before this lands.
@@ -359,20 +391,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // flow: an unknown/duplicate code just records a machine hint. It is
   // NEVER passed to the sybil scorer — the scoring inputs above were built
   // and evaluated without it, by construction.
-  const invite = blockedByGuard
-    ? { accepted: false, reason: "none" as const }
-    : await handleInviteCode(
-        body.inviteCode,
-        registration.id,
-        getInviteBonusConfig().enabled
-      )
+  const invite =
+    effectiveDisposition === "approved"
+      ? await handleInviteCode(
+          body.inviteCode,
+          registration.id,
+          getInviteBonusConfig().enabled
+        )
+      : { accepted: false, reason: "none" as const }
 
   // Approval hook (plan §6-2): fire on the auto-approval path so the
   // invitee's relation is approved, the inviter's count advances and bonus
   // rounds generate. The invite layer's own failures must never fail a
   // completed registration — log and continue.
   let inviteCode: string | null = null
-  if (!blockedByGuard && effectiveDisposition === "approved") {
+  if (effectiveDisposition === "approved") {
     try {
       const summary = await recordInviteApprovalSideEffects(registration.id)
       inviteCode = summary.inviteCode
@@ -387,9 +420,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       code:
         effectiveDisposition === "approved"
           ? "sybil_approved"
-          : effectiveDisposition === "hold"
-            ? "sybil_hold"
-            : "sybil_rejected",
+          : "sybil_rejected",
       registration,
       amount: cfg.amountPerUser,
       sybil: { score: scored.score, status: effectiveDisposition },

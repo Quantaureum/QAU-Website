@@ -487,9 +487,7 @@ export interface GuardedAirdropRegistration {
   signals: AirdropSignalCounts & {
     sameAsn24h: number
     recentSubnet10m: number
-    recentGlobal10m: number
-    recentGlobal1h: number
-    recentGlobal24h: number
+    recentGlobal60s: number
   }
   rejectedByIp: boolean
   rejectedByAsn: boolean
@@ -556,11 +554,7 @@ export async function createAirdropRegistrationGuarded(data: {
     (tx) =>
       tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE ip_prefix24 <> '' AND ip_prefix24 = ${data.ipPrefix24} AND created_at > NOW() - INTERVAL '10 minutes'`,
     (tx) =>
-      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '10 minutes'`,
-    (tx) =>
-      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '1 hour'`,
-    (tx) =>
-      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '24 hours'`,
+      tx`SELECT COUNT(*)::int AS n FROM airdrop_registrations WHERE created_at > NOW() - INTERVAL '60 seconds'`,
     (tx) => tx`
       INSERT INTO airdrop_registrations
         (user_id, email, wallet_address, ip_address, ip_prefix24,
@@ -610,14 +604,12 @@ export async function createAirdropRegistrationGuarded(data: {
       RETURNING id, user_id, email, wallet_address, ip_address, ip_prefix24, amount, status, tx_hash, note, x_handle, social_status, social_checked_at, social_detail, sybil_score, sybil_status, sybil_scored_at, sybil_rules, hold_since, payout_state, payout_nonce, payout_attempts, payout_error, payout_next_attempt_at, created_at, updated_at
     `,
   ])
-  const first = (results[10] as unknown as Record<string, unknown>[])[0]
+  const first = (results[8] as unknown as Record<string, unknown>[])[0]
   if (!first) return null
   const signals: AirdropSignalCounts & {
     sameAsn24h: number
     recentSubnet10m: number
-    recentGlobal10m: number
-    recentGlobal1h: number
-    recentGlobal24h: number
+    recentGlobal60s: number
   } = {
     sameIp: values(results[1]),
     sameSubnet: values(results[2]),
@@ -625,9 +617,7 @@ export async function createAirdropRegistrationGuarded(data: {
     sameAddrPrefix: values(results[4]),
     sameAsn24h: values(results[5]),
     recentSubnet10m: values(results[6]),
-    recentGlobal10m: values(results[7]),
-    recentGlobal1h: values(results[8]),
-    recentGlobal24h: values(results[9]),
+    recentGlobal60s: values(results[7]),
   }
   return {
     registration: mapRow(first),
@@ -637,6 +627,31 @@ export async function createAirdropRegistrationGuarded(data: {
       ipRisk === "high" &&
       ipAsn !== "" &&
       signals.sameAsn24h >= maxPerHighRiskAsn,
+  }
+}
+
+export interface RecentAirdropGrowth {
+  last10m: number
+  last1h: number
+  last24h: number
+}
+
+/** Non-rejected registrations in rolling windows; used by the global breaker. */
+export async function getRecentAirdropGrowth(): Promise<RecentAirdropGrowth> {
+  await initAirdropTables()
+  const rows = await sql`
+    SELECT
+      COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '10 minutes')::int AS last10m,
+      COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '1 hour')::int AS last1h,
+      COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS last24h
+    FROM airdrop_registrations
+    WHERE status <> 'rejected'
+  `
+  const first = rowsOf<RecentAirdropGrowth>(rows)[0]
+  return {
+    last10m: Number(first?.last10m ?? 0),
+    last1h: Number(first?.last1h ?? 0),
+    last24h: Number(first?.last24h ?? 0),
   }
 }
 
@@ -953,6 +968,7 @@ export interface AirdropUser {
   github_following?: number | null
   github_last_event_at?: string | null
   github_activity_known?: boolean | null
+  github_recent_repos30d?: number | null
 }
 
 let usersInitPromise: Promise<void> | null = null
@@ -995,6 +1011,7 @@ export function initUsersTable(): Promise<void> {
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_following INTEGER`
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_last_event_at TIMESTAMP`
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_activity_known BOOLEAN`
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_recent_repos30d INTEGER`
     })()
   }
   return usersInitPromise
@@ -1008,7 +1025,8 @@ export async function findUserById(uid: string): Promise<AirdropUser | null> {
   const rows = await sql`
     SELECT uid, email, is_verified, provider,
            github_login, github_created_at, github_public_repos, github_followers,
-           github_following, github_last_event_at, github_activity_known
+           github_following, github_last_event_at, github_activity_known,
+           github_recent_repos30d
     FROM users WHERE uid = ${uid} LIMIT 1
   `
   const list = rowsOf<Record<string, unknown>>(rows)
@@ -1067,6 +1085,7 @@ export async function updateUserGithubQuality(
     following: number | null
     lastEventAt: string | null
     activityKnown: boolean
+    recentRepos30d: number | null
   }
 ): Promise<void> {
   await initUsersTable()
@@ -1078,7 +1097,8 @@ export async function updateUserGithubQuality(
       github_followers = ${quality.followers},
       github_following = ${quality.following},
       github_last_event_at = ${quality.lastEventAt},
-      github_activity_known = ${quality.activityKnown}
+      github_activity_known = ${quality.activityKnown},
+      github_recent_repos30d = ${quality.recentRepos30d}
     WHERE github_id = ${githubId}
   `
 }

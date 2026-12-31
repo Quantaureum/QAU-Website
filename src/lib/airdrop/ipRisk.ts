@@ -67,6 +67,15 @@ function unknownResult(detail: string): IpRiskResult {
   }
 }
 
+// Known hosting/cloud/CDN/VPN provider tokens that occasionally slip through
+// ip-api's proxy/hosting flags (e.g. netcup, ZOUTER). Checked against ASN+org.
+const HOSTING_ORG_RE =
+  /(hosting|host\b|datacenter|data center|cloud|server|vps|vpn|proxy|netcup|ovh|oracle|scaleway|psychz|datacamp|m247|leaseweb|digitalocean|linode|vultr|contabo|hetzner|akari|zouter|gthost|telehost|host universal|it7 networks|evoxt|herza|ikouu)/i
+
+export function isKnownHostingOrg(text: string): boolean {
+  return HOSTING_ORG_RE.test(text || "")
+}
+
 export function isPrivateOrLocalIp(ip: string): boolean {
   const s = (ip || "").trim().toLowerCase()
   if (!s || s === "unknown" || s === "::1" || s === "127.0.0.1") return true
@@ -101,11 +110,18 @@ export function classifyIpApiResponse(data: IpApiResponse): IpRiskResult {
   const city = String(data.city || "")
     .trim()
     .slice(0, 80)
-  const riskLevel: IpRiskLevel = proxy || hosting ? "high" : "low"
-  const detail =
-    proxy || hosting
-      ? `ip-api classified IP as ${proxy ? "proxy" : "hosting"}${hosting && proxy ? "/hosting" : hosting ? "/hosting" : ""} ${asn} ${org}`.trim()
-      : `ip-api low-risk ${asn} ${org}`.trim()
+  const orgHosting = isKnownHostingOrg(`${asnRaw} ${org}`)
+  const riskLevel: IpRiskLevel = proxy || hosting || orgHosting ? "high" : "low"
+  const kind = proxy
+    ? "proxy"
+    : hosting
+      ? "hosting"
+      : orgHosting
+        ? "hosting-org"
+        : ""
+  const detail = kind
+    ? `ip-api classified IP as ${kind} ${asn} ${org}`.trim()
+    : `ip-api low-risk ${asn} ${org}`.trim()
   return {
     status: "ok",
     proxy,

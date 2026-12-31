@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test"
 import {
   assessGithubQuality,
   fetchLastPublicEventAt,
+  fetchRecentPublicRepoCount,
   numberOrNull,
 } from "@/lib/airdrop/githubQuality"
 
@@ -46,6 +47,29 @@ test.describe("githubQuality — dormant GitHub account signals", () => {
     ).toBe(false)
   })
 
+  test("more than 20 repos created in 30 days is repoBurst", () => {
+    const r = assessGithubQuality({
+      publicRepos: 92,
+      followers: 3,
+      following: 1,
+      lastPublicEventAt: "2026-12-31T00:00:00Z",
+      activityKnown: true,
+      recentRepos30d: 21,
+    })
+    expect(r.known).toBe(true)
+    expect(r.repoBurst).toBe(true)
+    expect(
+      assessGithubQuality({
+        publicRepos: 92,
+        followers: 3,
+        following: 1,
+        lastPublicEventAt: "2026-12-31T00:00:00Z",
+        activityKnown: true,
+        recentRepos30d: 20,
+      }).repoBurst
+    ).toBe(false)
+  })
+
   test("failed activity lookup is unknown (not low activity)", () => {
     const r = assessGithubQuality({
       publicRepos: 0,
@@ -70,6 +94,30 @@ test.describe("githubQuality — dormant GitHub account signals", () => {
     const r = await fetchLastPublicEventAt("octocat", "token")
     expect(r.known).toBe(true)
     expect(r.lastEventAt).toBe("2026-12-30T10:00:00Z")
+  })
+
+  test("fetchRecentPublicRepoCount counts last-30-day repos", async () => {
+    const now = Date.now()
+    const recent = new Date(now - 60 * 1000).toISOString()
+    const old = new Date(now - 60 * 24 * 3600 * 1000).toISOString()
+    globalThis.fetch = async () =>
+      Response.json([
+        { created_at: recent },
+        { created_at: recent },
+        { created_at: old },
+      ])
+    const r = await fetchRecentPublicRepoCount("octocat", "token")
+    expect(r.known).toBe(true)
+    expect(r.count30d).toBe(2)
+  })
+
+  test("fetchRecentPublicRepoCount failure is unknown", async () => {
+    globalThis.fetch = async () => {
+      throw new Error("github unavailable")
+    }
+    const r = await fetchRecentPublicRepoCount("octocat", "token")
+    expect(r.known).toBe(false)
+    expect(r.count30d).toBeNull()
   })
 
   test("fetchLastPublicEventAt failure is unknown", async () => {

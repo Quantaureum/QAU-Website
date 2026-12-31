@@ -47,6 +47,19 @@ test.describe("ipRisk — server-side IP/ASN reputation", () => {
     expect(r.asn).toBe("AS63023")
   })
 
+  test("hosting provider ASN/org keyword is high risk", () => {
+    const r = classifyIpApiResponse({
+      status: "success",
+      proxy: false,
+      hosting: false,
+      as: "AS214996 netcup GmbH",
+      org: "netcup GmbH",
+      country: "United States",
+    })
+    expect(r.riskLevel).toBe("high")
+    expect(r.detail).toContain("hosting-org")
+  })
+
   test("failed lookup becomes unknown (fail closed)", () => {
     const r = classifyIpApiResponse({
       status: "fail",

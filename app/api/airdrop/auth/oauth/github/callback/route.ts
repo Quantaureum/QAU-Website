@@ -24,6 +24,7 @@ import {
 } from "@/lib/airdrop/database"
 import {
   fetchLastPublicEventAt,
+  fetchRecentPublicRepoCount,
   numberOrNull,
 } from "@/lib/airdrop/githubQuality"
 import {
@@ -118,6 +119,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     profile.login,
     token.access_token
   )
+  const recentRepos = await fetchRecentPublicRepoCount(
+    profile.login,
+    token.access_token
+  )
 
   let user = await findUserByGithubId(profile.id)
   if (!user) {
@@ -142,6 +147,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       following: numberOrNull(profile.following),
       lastEventAt: lastEvent.lastEventAt,
       activityKnown: lastEvent.known,
+      recentRepos30d: recentRepos.known ? recentRepos.count30d : null,
     })
   } catch (err) {
     console.log(
