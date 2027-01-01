@@ -36,7 +36,11 @@ The full walkthrough — manual steps, configuration template, genesis hash, key
 
 ## How activation works
 
-A validator enters the active set when the stake transaction is included in a block and that block is synced by the network; no separate approval step is required. You can confirm activation with `qau_qposStatus` on a synced RPC endpoint and by watching for block proposals in your node logs.
+Mainnet uses a deterministic 4-epoch activation queue for new validators. After the stake transaction is included in a block and synced, the validator waits in the queue and joins the active set at the epoch boundary once four epochs have elapsed (about 25 minutes at 12-second slots); no separate approval step is required. Validators registered from mainnet epoch 26000 onward use this queue; earlier registrations were immediately admitted. You can confirm activation with `qau_qposStatus` on a synced RPC endpoint and by watching for block proposals in your node logs.
+
+## Upgrades are manual, like Ethereum
+
+`qaud` does not self-update: there is no background downloader that replaces the binary. As with Ethereum clients, the operator decides when to upgrade. Consensus changes are published in GitHub Releases with the block height or epoch at which they activate (for example, the 4-epoch activation queue applies from mainnet epoch 26000); upgrade before that point by re-running the onboarding script or following the manual steps in the validator onboarding guide.
 
 ## Rewards and early validators
 
