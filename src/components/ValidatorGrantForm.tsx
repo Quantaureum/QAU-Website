@@ -30,7 +30,7 @@ export default function ValidatorGrantForm({
   const [ack, setAck] = useState(false)
 
   useEffect(() => {
-    fetch("/api/validator-grant/status")
+    fetch("/api/validator-grant/status/")
       .then((r) => r.json())
       .then((d: ApiResponse) => {
         if (typeof d.countriesFilled === "number") setFilled(d.countriesFilled)
@@ -66,7 +66,7 @@ export default function ValidatorGrantForm({
     }
     setSubmitting(true)
     try {
-      const res = await fetch("/api/validator-grant/apply", {
+      const res = await fetch("/api/validator-grant/apply/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
