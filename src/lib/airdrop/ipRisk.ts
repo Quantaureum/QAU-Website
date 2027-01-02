@@ -76,6 +76,31 @@ export function isKnownHostingOrg(text: string): boolean {
   return HOSTING_ORG_RE.test(text || "")
 }
 
+// Indonesian mobile carriers observed in the 2027-01-02 registration wave.
+// New registrations from these networks require manual verification instead
+// of automatic payout.
+export const INDONESIAN_MOBILE_REVIEW_ASNS = new Set([
+  "AS4761", // Indosat / IOH
+  "AS23693", // Telkomsel
+  "AS18004", // Smart Telecom
+  "AS7713", // Telkom
+  "AS150242", // Kampung Dua Net
+  "AS63859", // Sanfarizka
+])
+
+export function isIndonesianMobileReview(
+  ipRisk: Pick<IpRiskResult, "country" | "asn" | "mobile">
+): boolean {
+  const country = (ipRisk.country || "").trim().toLowerCase()
+  const isIndonesia =
+    country === "indonesia" || country === "印度尼西亚" || country === "id"
+  if (!isIndonesia) return false
+  return (
+    ipRisk.mobile ||
+    INDONESIAN_MOBILE_REVIEW_ASNS.has((ipRisk.asn || "").toUpperCase())
+  )
+}
+
 export function isPrivateOrLocalIp(ip: string): boolean {
   const s = (ip || "").trim().toLowerCase()
   if (!s || s === "unknown" || s === "::1" || s === "127.0.0.1") return true

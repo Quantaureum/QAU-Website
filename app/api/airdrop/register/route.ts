@@ -37,7 +37,7 @@ import {
   recordInviteApprovalSideEffects,
 } from "@/lib/airdrop/inviteStore"
 import { IP_GUARD_CONFIG } from "@/lib/airdrop/ipGuard"
-import { lookupIpRisk } from "@/lib/airdrop/ipRisk"
+import { isIndonesianMobileReview, lookupIpRisk } from "@/lib/airdrop/ipRisk"
 import { verifyTurnstile } from "@/lib/airdrop/turnstile"
 import { trustedClientIp } from "@/lib/security/clientIp"
 import {
@@ -296,6 +296,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // patterns are rejected automatically.
   const riskHits: { rule: string; penalty: number; detail: string }[] = []
   const rejectReasons: string[] = []
+  const reviewReasons: string[] = []
   const highRiskIp = ipRisk.riskLevel === "high"
   const unknownIp = ipRisk.riskLevel === "unknown"
   const followers = nullableNumber(user?.github_followers)
@@ -338,9 +339,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       )
     }
   }
-  if (created.signals.recentSubnet10m >= 2) {
+  if (created.signals.recentSubnet10m >= 1) {
     rejectReasons.push(
       `burst: ${created.signals.recentSubnet10m + 1} registrations from same /24 within 10 minutes`
+    )
+  }
+  if (isIndonesianMobileReview(ipRisk)) {
+    reviewReasons.push(
+      `Indonesian mobile network requires manual verification (${ipRisk.detail})`
     )
   }
   if (created.signals.recentGlobal60s >= 2 && lowTrustAccount) {
@@ -359,8 +365,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     })
     disposition = "rejected"
   }
-  // Manual review queue retired: any residual hold disposition is rejected.
-  if (disposition === "hold") {
+  if (disposition !== "rejected" && reviewReasons.length > 0) {
+    riskHits.push({
+      rule: "manual-review-id-mobile",
+      penalty: 0,
+      detail: reviewReasons.join("; "),
+    })
+    disposition = "hold"
+  }
+  // Manual review queue retired for all other rules; only the explicit
+  // Indonesian-mobile review rule keeps a row in `hold` for manual review.
+  if (disposition === "hold" && reviewReasons.length === 0) {
     riskHits.push({
       rule: "auto-reject-hold",
       penalty: 0,
@@ -370,8 +385,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     disposition = "rejected"
   }
   const allHits = riskHits.length ? [...hits, ...riskHits] : hits
-  const effectiveDisposition: "approved" | "rejected" =
-    blockedByGuard || disposition !== "approved" ? "rejected" : "approved"
+  const effectiveDisposition: "approved" | "rejected" | "hold" =
+    blockedByGuard || disposition === "rejected"
+      ? "rejected"
+      : disposition === "hold" || reviewReasons.length > 0
+        ? "hold"
+        : "approved"
 
   // Persist the refined score. The row was inserted with sybil_status
   // 'pending' so it cannot enter the payout queue before this lands.

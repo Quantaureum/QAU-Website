@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test"
 
 import {
   classifyIpApiResponse,
+  isIndonesianMobileReview,
   isPrivateOrLocalIp,
   lookupIpRisk,
   resetIpRiskCacheForTests,
@@ -92,5 +93,29 @@ test.describe("ipRisk — server-side IP/ASN reputation", () => {
     const r = await lookupIpRisk("203.0.113.10")
     expect(r.status).toBe("unknown")
     expect(r.riskLevel).toBe("unknown")
+  })
+
+  test("Indonesian mobile ASN is flagged for manual review", () => {
+    expect(
+      isIndonesianMobileReview({
+        country: "Indonesia",
+        asn: "AS4761",
+        mobile: true,
+      })
+    ).toBe(true)
+    expect(
+      isIndonesianMobileReview({
+        country: "印度尼西亚",
+        asn: "AS23693",
+        mobile: false,
+      })
+    ).toBe(true)
+    expect(
+      isIndonesianMobileReview({
+        country: "Vietnam",
+        asn: "AS4761",
+        mobile: true,
+      })
+    ).toBe(false)
   })
 })

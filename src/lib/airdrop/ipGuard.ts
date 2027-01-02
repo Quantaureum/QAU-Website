@@ -4,7 +4,7 @@
  * Policy:
  *  - send-code / register: at most 3 distinct emails verified per IP within
  *    24h (chokes bulk throwaway signups at the source; over the limit → 429)
- *  - airdrop register: at most 2 registration records per IP; from the 3rd
+ *  - airdrop register: at most 1 registration record per IP; from the 2nd
  *    on, rows are marked status='rejected' (reason noted) — the request is
  *    not refused outright, to avoid punishing residential NAT users, while
  *    bulk sybil farmers get no coins (manual review can still allow)
@@ -18,7 +18,7 @@
 import { sql } from "./database"
 
 const SEND_CODE_DAILY_EMAILS = 3 // max distinct emails sent a code per IP per day
-const AIRDROP_MAX_PER_IP = 2 // max normal airdrop registrations per IP
+const AIRDROP_MAX_PER_IP = 1 // max normal airdrop registrations per IP (one per IP)
 
 export async function initIpActivityTable(): Promise<void> {
   if (!sql) return
@@ -122,7 +122,7 @@ export async function countAirdropByIp(ip: string): Promise<number> {
   }
 }
 
-/** Airdrop IP threshold: registrations beyond 2 per IP should be rejected */
+/** Airdrop IP threshold: registrations beyond 1 per IP should be rejected */
 export function shouldRejectAirdropByIp(currentCount: number): boolean {
   return currentCount >= AIRDROP_MAX_PER_IP
 }
